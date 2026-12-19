@@ -1,0 +1,64 @@
+{
+  "id": "training_yard",
+  "nameTh": "ลานซ้อมท้ายซอย",
+  "symmetry": "mirror_x",
+  "arena": { "width": 11, "height": 14 },
+  "spawns": [
+    { "x": -3.8, "y": 0 },
+    { "x": 3.8, "y": 0 },
+    { "x": -3.8, "y": -3.5 },
+    { "x": 3.8, "y": -3.5 },
+    { "x": -3.8, "y": 3.5 },
+    { "x": 3.8, "y": 3.5 },
+    { "x": -0.8, "y": 6 },
+    { "x": 0.8, "y": 6 }
+  ],
+  "obstacles": [
+    {
+      "id": "pillar_left",
+      "shape": { "kind": "aabb", "x": -1.9, "y": 0, "halfW": 0.35, "halfH": 1.4, "cornerRadius": 0.3 },
+      "blocksLos": true
+    },
+    {
+      "id": "pillar_right",
+      "shape": { "kind": "aabb", "x": 1.9, "y": 0, "halfW": 0.35, "halfH": 1.4, "cornerRadius": 0.3 },
+      "blocksLos": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "alley_left",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": -3.9, "y": 0, "halfW": 1.6, "halfH": 1.6, "cornerRadius": 0 }
+    },
+    {
+      "id": "alley_right",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": 3.9, "y": 0, "halfW": 1.6, "halfH": 1.6, "cornerRadius": 0 }
+    },
+    {
+      "id": "main_road",
+      "tag": "zone.road",
+      "shape": { "kind": "aabb", "x": 0, "y": 0, "halfW": 1.5, "halfH": 7, "cornerRadius": 0 }
+    }
+  ],
+  "destructibles": [
+    { "id": "crate_left", "shape": { "kind": "circle", "x": -3, "y": -5.5, "radius": 0.35 }, "hp": 30, "restitution": 0.6 },
+    { "id": "crate_right", "shape": { "kind": "circle", "x": 3, "y": -5.5, "radius": 0.35 }, "hp": 30, "restitution": 0.6 }
+  ],
+  "hazards": [
+    {
+      "id": "runaway_cart",
+      "shape": { "kind": "aabb", "x": 0, "y": -7.8, "halfW": 0.6, "halfH": 0.8, "cornerRadius": 0.2 },
+      "travel": { "x": 0, "y": 11.6 },
+      "startTick": [480, 720],
+      "warningTicks": 90,
+      "activeTicks": 72,
+      "recoveryTicks": 240,
+      "repeats": 3,
+      "damage": 8,
+      "impulse": 7,
+      "immuneTags": []
+    }
+  ]
+}

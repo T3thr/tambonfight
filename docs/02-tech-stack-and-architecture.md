@@ -1,0 +1,86 @@
+# 02 — Tech Stack & Architecture
+
+## Locked Tech Stack (Dec 2026)
+
+| Layer | Choice | Rationale |
+| :--- | :--- | :--- |
+| **App Framework** | **Next.js 16** (`output: "export"`) + **React 19** + **TypeScript** + **Tailwind CSS 4** | Matches existing proven static-export workflow; zero wasted migration cost to Vite |
+| **State & Storage** | Zustand 5 (UI prefs) + Dexie 4 (IndexedDB saved matches/presets) | Lightweight, offline-first, already battle-tested |
+| **Arena Renderer** | **PixiJS v8** (`preference: "webgl"` — **WebGL2 default**) | Rich GPU particles, glow, hit-flash shaders, halftone accents at 60–120fps; optional WebGPU opt-in with graceful fallback (no hard WebGPU dependency) |
+| **Thai Text & HUD Overlay** | **DOM / Canvas 2D overlay** composited over PixiJS stage | Prevents broken Thai vowels/tone marks (`สระ/วรรณยุกต์`); **never use Pixi `BitmapText` for Thai** |
+| **Video Export (Primary)** | **WebCodecs + `mediabunny`** (`Output`, `Mp4OutputFormat`, `CanvasSource`, `BufferTarget`/`StreamTarget`) | Deterministic frame-by-frame `1080×1920 @ 60fps` MP4 export with zero dropped frames; **do NOT use deprecated `mp4-muxer`** |
+| **Video Export (Fallback)** | `MediaRecorder` (`VP9`/`H.264` auto-negotiated + WebM duration header fix) | Triggered automatically when `VideoEncoder.isConfigSupported()` returns false (e.g., Firefox Android / missing H.264 HW/SW encoder) |
+| **Audio & A/V Sync** | Web Audio API driven by `SimulationEvent[]` + **monotonic media clock** timestamps during offline export | Keeps Thai SFX, wheel ticks, and `"โป้ง!"` impacts locked to exact video frame indices |
+| **Simulation Core** | **Pure deterministic TypeScript** (zero DOM/Canvas/Pixi/React imports) | Headless runnable in Node (Vitest/CLI balance), browser UI, and **Web Workers** (SeedScout & batch balance) — Rust/WASM deferred until profiling proves bottleneck |
+| **Fonts** | `@fontsource/kanit` + bold Thai display pairing + UI sans with `tabular-nums` | Self-hosted, guaranteed loaded before first frame of Mediabunny export |
+| **Testing** | Vitest 4 + Playwright + Automated Map/Schema/Contrast Validators | Locks determinism, mirror symmetry, map clearance, token contrast, and e2e export |
+
+## Export Pipeline Architecture (Mediabunny + WebCodecs)
+
+```text
+User clicks "Export 1080×1920 MP4"
+  │
+  ▼
+1. Capability probe: VideoEncoder.isConfigSupported(avc/h264 @ 1080×1920, 60fps)
+   ├── NOT supported → fall back to MediaRecorder live capture (+ WebM duration patch)
+   └── SUPPORTED ↓
+2. Create offscreen composite canvas (1080×1920):
+   - Layer A: PixiJS v8 arena stage render (at exact virtual tick `t = frameIdx / 60`)
+   - Layer B: Canvas 2D Thai text, HUD, Arcade Intro, Safe-Zone-compliant captions, Sticker UI overlays
+3. Mediabunny Output(Mp4OutputFormat, BufferTarget/StreamTarget)
+   - Video: CanvasSource(compositeCanvas, { codec: 'avc', ... }) fed at monotonic timestamp = frameIdx / 60
+   - Audio: Offline-rendered PCM buffer (SFX + wheel ticks + KO chime scheduled at exact event ticks)
+4. Finalize track → Output.finalize() → downloadable `.mp4` (ASCII slug filename using fighter IDs, never blank Thai slugs)
+```
+
+> **Note:** Check `mediabunny` exact constructor/codec API version at install time before coding the exporter (do not hardcode outdated APIs from memory).
+
+## What to Harvest from `animal-ball-fight` (Read-Only Reference)
+
+Reference repo: `../animal-ball-fight` (treat as read-only inspiration — **build TambonFight cleanly from scratch**).
+
+**Harvest these proven patterns:**
+- Fixed-timestep 60Hz deterministic architecture & downward-only layer imports (`sim` never imports `presentation`/`react`).
+- Seeded PRNG (`xmur3` + `mulberry32`) in `src/features/simulation/random.ts` with independent streams.
+- Damage roll pity buffer (last 5 rolls, `+10%` if avg < midpoint) & single damage pipeline.
+- Anti-lane wall rule & hunt-instinct steering concept (upgraded for obstacles).
+- `PLATFORM_ZONES` TikTok safe-area coordinates (`top: 130`, `bottom: 380`, `railWidth: 150`, `railStart: 0.44` on `1080×1920`).
+- `SeedScout` scoring philosophy (`closeness`, `comeback`, `leadChanges`, `length`), upgraded with `highlightScore`.
+- `MemeMoments` freeze-frame + camera zoom-cut + clutter-clearing pattern.
+- `globals.css` design token contrast test (`WCAG/APCA`).
+
+**Explicitly do NOT carry over:**
+- `BySide<FighterState>` (`left`/`right` 1v1 hardcoding) → replaced by `EntityState[]` with `teamId` / `ownerId`.
+- `recordingFileName` stripping non-ASCII to `"match"` → always pass ASCII `id` slugs.
+- Circular-only character rigs → AI PNG sticker sprites with procedural squash/stretch.
+- Monolithic 577-line Studio panel → clean 3-Tab workflow.
+
+## Target Repository Layout
+
+```text
+tambonfight/
+├── docs/                          # Canonical specs (this folder)
+├── public/
+│   ├── sprites/fighters/<id>/     # AI PNG sticker sprites (idle, hit, skill, win, ko)
+│   ├── audio/                     # SFX (gong, wheel tick, bonk, shotgun, UFO beam, KO)
+│   └── maps/                      # Optional background decals
+├── src/
+│   ├── app/                       # Next.js 16 static export routes (/, /arena, /studio, /replays)
+│   ├── core/                      # ZERO DOM/React/Pixi imports — 100% deterministic & headless
+│   │   ├── math/                  # Seeded PRNG, LUT trig, fixed/quantized helpers, vec2, checksum
+│   │   ├── schema/                # Zod/TS schemas for Roster, GAS, Map, Ruleset, MatchConfig
+│   │   ├── sim/                   # Impulse Kernel v2, sub-step, swept CCD, LOS raycast, stuck escape
+│   │   ├── gas/                   # Tag matrix, Status 4-policy, CC DR, Summon Governance, Scaling
+│   │   └── map/                   # 4-layer map loader, shrinking ring, automated Map Validator
+│   ├── data/
+│   │   ├── rulesets/              # standard_balanced.json, chaos_tiktok.json
+│   │   ├── roster/                # 8 fighter JSON definitions
+│   │   └── maps/                  # 3 launch map JSON definitions
+│   ├── workers/                   # Web Workers for SeedScout & batch Balance Runner
+│   ├── render/                    # PixiJS v8 WebGL2 stage, sticker rig, FX, shaders + Canvas2D Thai overlay
+│   ├── studio/                    # 90s Arcade Intro, Meme Director, Mediabunny exporter + MediaRecorder fallback
+│   ├── audio/                     # Web Audio live player + offline PCM renderer for export
+│   └── components/                # React 19 UI (3-Tab Studio, Draft screen, Design system primitives)
+├── scripts/                       # CLI balance runner, map validator, contrast checker
+└── tests/                         # Unit, determinism, mirror-symmetry, map-validator, e2e
+```

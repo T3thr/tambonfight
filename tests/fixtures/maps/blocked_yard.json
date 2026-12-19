@@ -1,0 +1,17 @@
+{
+  "id": "blocked_yard",
+  "nameTh": "ลานโดนของขวาง",
+  "symmetry": "mirror_x",
+  "arena": { "width": 11, "height": 14 },
+  "spawns": [
+    { "x": -3.8, "y": 0 },
+    { "x": 3.8, "y": 0 }
+  ],
+  "obstacles": [
+    { "id": "stall_left", "shape": { "kind": "circle", "x": -3.5, "y": 0.4, "radius": 0.6 }, "blocksLos": true },
+    { "id": "stall_right", "shape": { "kind": "circle", "x": 3.5, "y": 0.5, "radius": 0.6 }, "blocksLos": true }
+  ],
+  "zones": [],
+  "destructibles": [],
+  "hazards": []
+}

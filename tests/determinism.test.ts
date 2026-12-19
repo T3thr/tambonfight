@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { checksum } from "../src/core/math/checksum";
+import { ENGINE_VERSION } from "../src/core/sim/constants";
+import { createMatch, runMatch, stepMatch } from "../src/core/sim/match";
+import { setup, type Mode, type RulesetId } from "./fixtures/scene";
+
+const cases: [Mode, RulesetId][] = [
+  ["1v1", "standard_balanced"],
+  ["3v3", "chaos_tiktok"],
+  ["royale", "chaos_tiktok"],
+];
+
+describe("determinism", () => {
+  it.each(cases)("replays %s on %s tick for tick from the same seed", (mode, rulesetId) => {
+    const first = setup(mode, "ตำบลไฟต์", rulesetId);
+    const second = setup(mode, "ตำบลไฟต์", rulesetId);
+    expect(runMatch(second.config, second.content)).toEqual(runMatch(first.config, first.content));
+  });
+
+  it("plays a different match from a different seed", () => {
+    const [a, b] = ["one", "two"].map((seed) => setup("1v1", seed)).map(({ config, content }) => runMatch(config, content));
+    expect(b!.checksums[1]).not.toEqual(a!.checksums[1]);
+  });
+
+  /**
+   * Comparing a build with itself cannot notice that a change altered old seeds. This can: each digest covers
+   * the final state of 20 matches. If it fails and the new behaviour is intended, bump ENGINE_VERSION and
+   * record the new values.
+   */
+  it("still plays 60 recorded matches the way engine 1.0.0 did", () => {
+    expect(ENGINE_VERSION).toBe("1.0.0");
+    const digests = cases.map(([mode, rulesetId]) => {
+      const finals = Array.from({ length: 20 }, (_, i) => {
+        const { config, content } = setup(mode, `golden-${i}`, rulesetId);
+        return runMatch(config, content).checksums.at(-1)!.hash;
+      });
+      return checksum(finals).toString(16);
+    });
+    expect(digests).toEqual(["5a5a1c34", "d9d18986", "24e7e044"]);
+  });
+
+  it("continues identically from a structured clone, as a worker or a replay seek would", () => {
+    const { config, content } = setup("3v3", "handoff", "chaos_tiktok");
+    const original = createMatch(config, content);
+    for (let i = 0; i < 500; i++) stepMatch(original);
+    const clone = structuredClone(original);
+    while (!original.result) stepMatch(original);
+    while (!clone.result) stepMatch(clone);
+    expect(clone).toEqual(original);
+  });
+});
+
+describe("state checksums", () => {
+  it("are taken at the start, every 60 ticks and on the deciding tick", () => {
+    const { config, content } = setup("3v3", "checkpoints");
+    const { result, checksums } = runMatch(config, content);
+    expect(result.endTick % 60).not.toBe(0);
+    const expected = Array.from({ length: Math.floor(result.endTick / 60) + 1 }, (_, i) => i * 60);
+    expect(checksums.map((entry) => entry.tick)).toEqual([...new Set([...expected, result.endTick])]);
+  });
+
+  it("differ before the first tick when two players hold different data", () => {
+    const hashAtStart = (tune: (world: ReturnType<typeof setup>) => void) => {
+      const world = setup("1v1", "content");
+      world.content.roster = structuredClone(world.content.roster);
+      tune(world);
+      return createMatch(world.config, world.content).checksums[0]!.hash;
+    };
+    const hashes = [
+      hashAtStart(() => {}),
+      hashAtStart(({ content }) => (content.ruleset.impactMultiplier = 1.1)),
+      hashAtStart(({ content }) => (content.map.zones[0]!.tag = "zone.water")),
+      hashAtStart(({ content }) => (content.roster[0]!.stats.maxHp += 1)),
+      hashAtStart(({ config }) => (config.seed = "content2")),
+    ];
+    expect(new Set(hashes).size).toBe(hashes.length);
+  });
+
+  it("catch a desync in the random stream before any position shows it", () => {
+    const { config, content } = setup("1v1", "desync");
+    const [good, bad] = [createMatch(config, content), createMatch(config, content)];
+    bad.bodies[0]!.rng.state ^= 1;
+    for (let i = 0; i < 60; i++) {
+      stepMatch(good);
+      stepMatch(bad);
+    }
+    expect(bad.bodies.map((body) => body.position)).toEqual(good.bodies.map((body) => body.position));
+    expect(bad.checksums[1]).not.toEqual(good.checksums[1]);
+  });
+});

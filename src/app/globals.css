@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Kanit", sans-serif;
+  --color-ink: #141418;
+  --color-marigold: #ffb020;
+}

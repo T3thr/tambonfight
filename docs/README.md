@@ -1,0 +1,39 @@
+# TambonFight (ตำบลไฟต์) — Specification Index
+
+> **Status:** Milestone 1 Complete · Docs Synced Before M2  
+> **Directory:** `tambonfight/`  
+> **Repository:** `https://github.com/T3thr/tambonfight`  
+> **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  
+> **Git Author Policy:** Every commit must use author & committer `T3thr` only. Never use company emails or add `Co-Authored-By` trailers.  
+> **Role Split:** Antigravity (Director / Systems & Physics Architect) · Claude Opus 5.5 (Executor / Critical Thinker)
+
+## Locked Architectural Decisions (ADR Summary)
+
+| ID | Decision | Locked Choice |
+| :--- | :--- | :--- |
+| **ADR-001** | Core Loop | Auto-Battler + Tactical Draft (100% deterministic simulation) |
+| **ADR-002** | v1 Scope | NvN engine (`1v1 / 2v2 / 3v3 / 8-Ball Royale`) + Local/Bot + Seed-Sync challenge links + TikTok-clip-first; Online Rooms deferred to Phase 2 |
+| **ADR-003** | Web Framework | Next.js 16 (Static Export) + React 19 + Tailwind CSS 4 + TypeScript (no Vite migration) |
+| **ADR-004** | Renderer | PixiJS v8 with **WebGL2 default** (optional WebGPU fallback only), plus **DOM / Canvas 2D overlay** for all Thai text (never `BitmapText` for Thai) |
+| **ADR-005** | Video Export | **WebCodecs + Mediabunny** deterministic frame-by-frame `1080×1920 @ 60fps` (no `mp4-muxer`), pre-checked with `VideoEncoder.isConfigSupported()`, monotonic media clock A/V sync, `MediaRecorder` fallback |
+| **ADR-006** | Simulation Core | Pure deterministic TypeScript (headless), offloaded to Web Workers for SeedScout / Balance runner; Rust/WASM only if benchmarks prove bottleneck |
+| **ADR-007** | Physics Kernel | Custom Deterministic Impulse Kernel v2 (not Rapier2D), 60Hz fixed tick, sorted-ID `O(N²)` broadphase, conditional sub-stepping + swept-circle CCD for fast dashes/projectiles, LUT/non-trig math + 60-tick checksum |
+| **ADR-008** | Battle System | Zero-hardcode Data-Driven GAS: Tag & Interaction Matrix, 4 StackingPolicies + Overflow Ultimate, Sequential CC DR + Immunity, Summon Governance (Cap + Merge/Promote), Dual-Preset Ruleset JSON (`standard_balanced` vs `chaos_tiktok`) |
+| **ADR-009** | Maps & Hazards | 4-Layer Map Schema (Rounded Obstacles, Tag Zones, Destructibles, Seeded 3-Stage Telegraph Hazards) + Sudden Death Shrinking Ring + Automated Map Validator |
+| **ADR-010** | Visual & IP | **AI-generated / cartoon PNG sticker sprites** (NOT balls; circles/capsules are physics hitboxes only), Thai Street Arcade × Bold Editorial Comic (no AI slop, no pixel/CRT scanlines), **Safe Parody 100%** |
+
+## Reading Order
+
+1. [01-vision-and-roster.md](./01-vision-and-roster.md) — Identity, Safe Parody rules, Sticker Sprite rig, 8-fighter launch roster (4 Animals : 4 Humans)
+2. [02-tech-stack-and-architecture.md](./02-tech-stack-and-architecture.md) — Stack, Mediabunny pipeline, target repo layout, lessons harvested from `animal-ball-fight`
+3. [03-physics-and-math-spec.md](./03-physics-and-math-spec.md) — Deterministic Impulse Kernel v2, CCD, anti-stuck, determinism checksums, Wall-Slam & Pinball combos
+4. [04-gas-battle-system-spec.md](./04-gas-battle-system-spec.md) — Data-driven GAS, Tag/Synergy matrix, Stacking, CC DR, Summon Governance, Scaling & Ruleset JSON
+5. [05-maps-and-ux-studio-spec.md](./05-maps-and-ux-studio-spec.md) — 4-layer map schema, 3 launch maps, validator, Visual/UX rules, 90s Arcade Intro, TikTok 9:16 Safe Zones, 3-Tab Studio
+6. [06-worker-prompt-m1.md](./06-worker-prompt-m1.md) — Copy-paste Milestone 1 delegation prompt tailored for Claude Opus 5.5
+
+## Delivery Milestones
+
+- **M1 — Foundation & Deterministic Kernel:** Repo scaffold, `src/core/math`, `src/core/sim` (NvN Impulse Kernel v2 + CCD + checksum), `src/core/map` (4-layer validator), unit & mirror-symmetry tests.
+- **M2 — GAS Battle Engine & 8-Fighter Roster:** `src/core/gas` (Tags, Status 4-policy, CC DR, Summon Governance, Dual Ruleset), `src/data/roster/*.json`, `src/data/maps/*.json`, headless Web Worker balance runner (`npm run balance`).
+- **M3 — PixiJS v8 Sticker Arena & 90s Intro:** WebGL2 arena + procedural bouncy PNG sticker rig (placeholder cartoon art ok until final AI art pack) + DOM/Canvas2D Thai text overlay + 0.0–1.8s Arcade Grid Roulette + VS Slam.
+- **M4 — TikTok Studio & Mediabunny Exporter:** 3-Tab Studio, Safe-Zone overlay, SeedScout (highlight-aware), frame-exact `1080×1920 @ 60fps` Mediabunny exporter with monotonic A/V sync + `MediaRecorder` fallback.

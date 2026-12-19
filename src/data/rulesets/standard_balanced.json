@@ -1,0 +1,11 @@
+{
+  "id": "standard_balanced",
+  "nameTh": "กติกามาตรฐาน",
+  "maxTicks": 5400,
+  "dynamicHazards": false,
+  "impactMultiplier": 1,
+  "stackGainMultiplier": 1,
+  "hardCc": { "durationFactors": [1, 0.5, 0.25], "windowTicks": 300, "immuneTicks": 90 },
+  "summons": { "maxPerOwner": 3, "maxPerTeam": 5 },
+  "ring": { "startTick": 2400, "shrinkTicks": 1200, "endRadius": 0, "pulseTicks": 30, "pulseDamage": 4 }
+}

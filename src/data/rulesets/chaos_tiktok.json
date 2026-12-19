@@ -1,0 +1,11 @@
+{
+  "id": "chaos_tiktok",
+  "nameTh": "โหมดป่วนจัดเต็ม",
+  "maxTicks": 3600,
+  "dynamicHazards": true,
+  "impactMultiplier": 1.6,
+  "stackGainMultiplier": 1.4,
+  "hardCc": { "durationFactors": [1, 0.75, 0.5], "windowTicks": 300, "immuneTicks": 48 },
+  "summons": { "maxPerOwner": 5, "maxPerTeam": 10 },
+  "ring": { "startTick": 1500, "shrinkTicks": 900, "endRadius": 0, "pulseTicks": 30, "pulseDamage": 6 }
+}
