@@ -36,6 +36,11 @@ export function checksum(value: unknown, hash = FNV_OFFSET): number {
       return hashByte(hash, 2);
     case "object": {
       if (value === null) return hashByte(hash, 3);
+      if (!Array.isArray(value)) {
+        // A Map or Set has no own values, so it would hash as [] and hide whatever it holds.
+        const proto: unknown = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== null) throw new TypeError("Cannot checksum a non-plain object");
+      }
       const items = Array.isArray(value) ? value : Object.values(value);
       hash = hashNumber(hash, items.length);
       for (const item of items) hash = checksum(item, hash);

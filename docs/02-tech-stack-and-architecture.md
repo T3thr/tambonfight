@@ -83,15 +83,15 @@ tambonfight/
 ├── src/
 │   ├── app/                       # Next.js 16 static export routes (/, /arena, /studio, /replays)
 │   ├── core/                      # ZERO DOM/React/Pixi imports — 100% deterministic & headless
-│   │   ├── math/                  # Seeded PRNG, LUT trig, fixed/quantized helpers, vec2, checksum
+│   │   ├── math/                  # random (seeded PRNG), trig (sine LUT), vec2, geometry (colliders, sweeps), checksum (FNV-1a)
 │   │   ├── schema/                # Zod/TS schemas for Roster, GAS, Map, Ruleset, MatchConfig
-│   │   ├── sim/                   # Impulse Kernel v2, sub-step, swept CCD, LOS raycast, stuck escape
-│   │   ├── gas/                   # Tag matrix, Status 4-policy, CC DR, Summon Governance, Scaling
-│   │   └── map/                   # 4-layer map loader, shrinking ring, automated Map Validator
+│   │   ├── map/                   # 4-layer map loader, shrinking ring, automated Map Validator
+│   │   ├── gas/                   # (M2) Tag matrix, Status 4-policy, CC DR, Summon Governance, Scaling
+│   │   └── sim/                   # Impulse Kernel v2, sub-step, swept CCD, LOS raycast, stuck escape
 │   ├── data/
 │   │   ├── rulesets/              # standard_balanced.json, chaos_tiktok.json
 │   │   ├── roster/                # 8 fighter JSON definitions
-│   │   └── maps/                  # 3 launch map JSON definitions
+│   │   └── maps/                  # 4 launch map JSON definitions (3 duel 12×12 + 1 squad 16×16)
 │   ├── workers/                   # Web Workers for SeedScout & batch Balance Runner
 │   ├── render/                    # PixiJS v8 WebGL2 stage, sticker rig, FX, shaders + Canvas2D Thai overlay
 │   ├── studio/                    # 90s Arcade Intro, Meme Director, Mediabunny exporter + MediaRecorder fallback
@@ -100,3 +100,13 @@ tambonfight/
 ├── scripts/                       # CLI balance runner, map validator, contrast checker
 └── tests/                         # Unit, determinism, mirror-symmetry, map-validator, e2e
 ```
+
+### `src/core/` Layer DAG (Locked for M2)
+
+```text
+math → schema → map → gas → sim
+```
+
+- Each layer may import itself and the layers to its left, never one to its right. Enforced by [purity.test.ts](../tests/purity.test.ts).
+- **`gas` never imports from `sim`**, and in particular not `Body` or `MatchState` from [sim/types.ts](../src/core/sim/types.ts). Its functions accept only `schema` types or slim interfaces that `gas` declares itself. `sim` calls `gas` and passes in objects that fit them.
+- **M2 step:** the test's `LAYERS` list has no `gas` yet, because the folder does not exist. Insert `"gas"` between `"map"` and `"sim"` in the change that creates `src/core/gas/`; the test fails until both are there.

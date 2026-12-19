@@ -1,4 +1,6 @@
-# 06 — Milestone 1 Delegation Prompt (Claude Opus 5.5)
+# Milestone 1 Delegation Prompt (Claude Opus 5.5)
+
+> **ARCHIVED, historical.** Milestone 1 shipped from this prompt. It is kept as a delegation log, is not canonical, and must not be run again. Where it disagrees with the [specs](../README.md), the specs win. Everything below is unchanged from when it was used.
 
 > Copy the fenced block below directly into Claude Code (running **Claude Opus 5.5**) while its working directory is `tambonfight/` (or parent `games/`).  
 > Designed per Anthropic's Opus 5.5 guidance: literal instructions, XML sections, no legacy "think hard" boilerplate, explicit Definition of Done, and invites critical engineering pushback before writing code.

@@ -78,4 +78,19 @@ describe("checksum", () => {
     expect(() => checksum({ x: Infinity })).toThrow(/corrupt/);
     expect(() => checksum({ next: () => 0 })).toThrow(/function/);
   });
+
+  it("refuses objects whose contents it cannot see, at any depth", () => {
+    class Fighter {
+      hp = 100;
+    }
+    for (const opaque of [new Map(), new Set(), new Date(0), new Fighter()]) {
+      expect(() => checksum(opaque)).toThrow(TypeError);
+      expect(() => checksum({ bodies: [opaque] })).toThrow(TypeError);
+    }
+  });
+
+  it("accepts plain objects with or without a prototype", () => {
+    const bare = Object.assign(Object.create(null), { x: 1 });
+    expect(checksum(bare)).toBe(checksum({ x: 1 }));
+  });
 });

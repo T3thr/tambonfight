@@ -26,9 +26,9 @@ All characters, skills, statuses, zones, and rulesets live in declarative JSON/T
   | `checkpoint` | `trait.checkpoint` | `checkpoint_cop` |
   | `toxin` | `trait.toxin` | `canal_monitor` |
 
-  - Only dotted tags are valid data. The validator ([common.ts](../src/core/schema/common.ts)) rejects the colon forms used as shorthand in 01, such as `species:human`.
+  - Only dotted tags are valid data. The validator ([common.ts](../src/core/schema/common.ts)) rejects the colon forms used as shorthand in 01, such as `species:human`. `stack:merit` in 01 is not a tag at all: it means the status with id `merit`.
   - `trait.water` describes a fighter; `zone.water` is a place. Neither implies the other.
-  - **Nested tags match exactly in M1:** `trait.weapon` does not match `trait.weapon.shotgun`. Give `village_chief` both tags unless M2 adopts prefix matching.
+  - **Nested tags match by whole segments (locked for M2):** a rule's tag matches itself and anything nested below it at a dot. `trait.weapon` matches `trait.weapon.shotgun`, never `trait.weaponry`. It does not work upward: `trait.weapon.shotgun` does not match a plain `trait.weapon`. Test `tag === rule || tag.startsWith(rule + ".")`, never a bare `startsWith(rule)`.
 - **Counter / Bonus Rules:** Declarative modifier rules match `attackerTags`, `defenderTags`, `sourceAbilityTags`, `zoneTags`, and `requiredStatuses` (e.g., `temple_dog`: if `defender has faction.temple` → `damageMult *= 0.75`; `bandit_cat`: if `defender has species.human` → `damageMult *= 1.20`).
 - **Team Synergy Breakpoints (2 / 4 / 6):** In NvN modes (2v2, 3v3, custom squads), matching distinct fighters sharing a synergy tag activates stepped team bonuses defined in `synergies.json` (e.g., `street (2): +8% speed`, `street (4): +18% speed & +15% wall-slam`).
 - **Dispel / Purge API:** Any ability can execute `purge({ target, matchTags, requireTargetTags?, bonusDamagePerPurged })` (e.g., `checkpoint_cop`: if `target has status.intoxicated`, purge ALL `status.buff` and apply bonus damage).
@@ -39,14 +39,14 @@ Every status / resource definition **must** declare a `stackingPolicy`:
 | Policy | Behavior on Re-apply | Example |
 | :--- | :--- | :--- |
 | `RefreshDuration` | Keeps max stack/intensity, resets timer to full duration | `zone.water` slow, `status.intoxicated` refresh |
-| `AdditiveIntensity` | Increments `stacks` (up to `maxStacks`), sums magnitude; refreshes or independent timer | `stack:merit` (`ท่านจานบิน`), `rage` (`เหมงดู้`) |
+| `AdditiveIntensity` | Increments `stacks` (up to `maxStacks`), sums magnitude; refreshes or independent timer | `merit` (`status.buff`, `ท่านจานบิน`), `rage` (`เหมงดู้`) |
 | `IndependentInstances` | Multiple instances tick down separately | DoT ticks, overlapping buffs from distinct allies |
 | `Override` | Replaces existing status unconditionally | Higher-tier shield or transformed stance |
 
 - **Cap & Overflow Trigger (Cinematic Ultimates):**
   - Resources define `maxStacks` and optional `onOverflow: { consumeStacks, abilityId, telegraphTicks, cinematicBeat }`.
   - Event triggers supported: `on_hit`, `on_damaged`, `on_wall_slam`, `on_pinball_bounce`, `on_dispel`, `on_dodge`, `on_ally_fall`, `on_zone_enter`.
-  - Example: `ท่านจานบิน` accumulates `stack:merit` via `on_hit` of hammer swing → at `4/4` triggers `ufo_beam_barrage` with clear telegraph + optional 9:16 TikTok camera cut-in!
+  - Example: `ท่านจานบิน` accumulates `merit` (`status.buff`) via `on_hit` of hammer swing → at `4/4` triggers `ufo_beam_barrage` with clear telegraph + optional 9:16 TikTok camera cut-in!
 
 ## 3. CC Guardrails (No Stun-Lock)
 - **Hard CC:** `stun`, `root` (blocks movement and/or casting). Neither blocks knockback: a stunned or rooted target can still be shoved and slammed ([03 §6](./03-physics-and-math-spec.md#6-tiktok-physics-twists-momentum-juice)).
@@ -61,8 +61,9 @@ Every status / resource definition **must** declare a `stackingPolicy`:
 
 ## 4. Summon Governance (Quality over Quantity)
 - **Hard Caps (configured per Ruleset JSON):**
-  - `maxSummonsPerOwner` (default `standard`: `3` for pack / `2` for guards)
-  - `maxSummonsPerTeam` (default `standard`: `5`)
+  - `summons.maxPerOwner`: one number for every owner (`3` standard / `5` chaos)
+  - `summons.maxPerTeam` (`5` standard / `10` chaos)
+- **Per-Ability Cap:** lives on the summon effect itself as `effects[].maxAlive`, e.g. `2` for `bouncy_hippo` guards. The ruleset caps still apply on top.
 - **Lifetime & Decay:** Every summon has `maxLifetimeTicks` (and optional HP decay) so matches never stall behind infinite meat-shields.
 - **Overflow Behavior:** When casting a summon while at cap, execute **`merge_or_refresh`** (promote/heal/refresh duration + minor buff on existing live summons) instead of spawning clutter that ruins 9:16 readability.
 - **Target Priority:** Explicit weight rules (`protector/taunt > nearest valid LOS > low HP > summon`) so summons never cause awkward AI deadlocks.
@@ -84,7 +85,7 @@ Same simulation engine, zero branch divergence — just swap JSON:
 | :--- | :--- | :--- |
 | Intended Use | Seed-Sync duels, balance testing, fair drafts | Viral TikTok clips, comedy highlights |
 | CC DR & Immunity | Active (`100% / 50% / 25% → 1.5s immune`) | Relaxed (`100% / 75% / 50% → 0.8s immune`) |
-| Summon Caps | Owner `2–3`, Team `5` | Owner `5`, Team `10` |
+| Summon Caps (`summons.maxPerOwner` / `summons.maxPerTeam`) | `3` / `5` | `5` / `10` |
 | Ultimate Stack Gain | `1.0×` | `1.4×` (guarantees more UFO/combo clips) |
 | Wall-Slam & Pinball Mult | `1.0×` | `1.6×` (explosive knockback drama) |
 | Dynamic Map Hazards | **OFF** (static symmetric + Tag Zones + Ring) | **ON** (1–2 signature events + destructibles) |
@@ -93,7 +94,7 @@ Same simulation engine, zero branch divergence — just swap JSON:
 | Match Limit | `90s` | `60s` |
 
 ## 7. M2 Ability Primitives (Director Ruling, Not Built Yet)
-Four data-driven additions cover the roster mechanics that the M1 schema cannot express. [gas.ts](../src/core/schema/gas.ts) **rejects all of them today**, so M2 must extend the schema first. The primitive names, `hp_threshold` and `maxUsesPerMatch` are ruled. Other field names are proposals for M2 to confirm.
+Four data-driven additions cover the roster mechanics that the M1 schema cannot express. [gas.ts](../src/core/schema/gas.ts) **rejects all of them today**, so M2 must extend the schema first. Everything marked **Locked** is ruled, as are the primitive names, `hp_threshold` and `maxUsesPerMatch`. Other field names are proposals for M2 to confirm.
 
 | Primitive | Where it goes | Used by |
 | :--- | :--- | :--- |
@@ -107,9 +108,21 @@ Four data-driven additions cover the roster mechanics that the M1 schema cannot 
 2. **`blink_decoy` (escape):** leaves a decoy behind and moves the caster to a safe spot.
    - Proposed trigger: `{ kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 }`. The use count is match state, so the checksum covers it.
    - The destination must be clear of solids and chosen symmetrically, so that mirrored matches stay exact.
+   - **Locked:** the decoy does not count toward `summons.maxPerOwner` or `summons.maxPerTeam`, so a full team can still blink.
    - A blink is not a move: it must not be swept, or it would hit walls and trigger every zone in between.
 3. **`taunt` (soft CC):** the target prefers the taunter when choosing a target (top of the priority order in §4). It can still move and cast, and hard-CC diminishing returns do not apply.
-   - The status has to remember who applied it, and needs a data field that marks it as a taunt. The engine must not check for the id `"taunt"`.
+   - **Locked:** the status carries the data flag `isTaunt: true`, and remembers who applied it. The engine must not check for the id `"taunt"`.
+   - **Locked guardrail:** `maxDurationTicks = 150` (`2.5s`) and `reapplyCooldownTicks = 240` (`4.0s`), counted per target from the moment its last taunt expires.
+   - **Locked:** duration never stacks. A taunt that lands while one is running, or during the cooldown, is ignored, whoever casts it.
 4. **`delivery.kind = "trail"` (slipstream):** drops short-lived sensor nodes along the caster's path. Allies who touch a node receive the ability's `effects` (`+25%` speed for `alley_rider`).
    - Proposed: `{ kind: "trail", radius, nodeIntervalTicks, nodeLifetimeTicks }`
    - Nodes are sensors, never solids, and are swept in tick step 7 ([03 §7](./03-physics-and-math-spec.md#7-tick-execution-order-fixed--symmetric)).
+
+### `RosterEntry` Expansion (Locked)
+M2 replaces the two fixed ability slots in [roster.ts](../src/core/schema/roster.ts) with a list, so a fighter can own any number of abilities:
+
+| M1 | M2 |
+| :--- | :--- |
+| `activeAbilityId` + `passiveAbilityId` | `abilities: id[]` + `primaryActiveId` |
+
+`primaryActiveId` must be one of `abilities`.

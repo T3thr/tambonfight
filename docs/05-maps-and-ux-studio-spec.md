@@ -19,7 +19,18 @@ Every arena JSON under `src/data/maps/` is structured in 4 distinct layers:
      - `Recovery` (cooldown clear)
    - Never spawn instant-kill hazards without telegraph!
 
-### Launch Maps (3 Maps)
+### Launch Maps (3 Themes, 4 JSONs)
+M2 ships four map files. Only the first theme gets a squad-size version, so `3v3` and `8-Ball Royale` launch on that map alone.
+
+| Map JSON | Theme | Arena | Modes |
+| :--- | :--- | :--- | :--- |
+| `soi_and_mainroad_duel` | `soi_and_mainroad` | `12×12` | `1v1`, `2v2` |
+| `temple_fair_courtyard_duel` | `temple_fair_courtyard` | `12×12` | `1v1`, `2v2` |
+| `zoo_lagoon_duel` | `zoo_lagoon` | `12×12` | `1v1`, `2v2` |
+| `soi_and_mainroad_squad` | `soi_and_mainroad` | `16×16` | `3v3`, `8-Ball Royale` |
+
+The themes:
+
 1. **`soi_and_mainroad` (ปากซอย & เมืองใหญ่):** Wide central road (`zone.road` boosts `checkpoint_cop` cone radius) + symmetric side alleys (`zone.alley` boosts `alley_rider` speed & `village_chief` Wall-Slam, dampens overhead UFO strikes) + 2 rounded overpass pillars. *Chaos Event:* Crossing bus/songthaew sweep along the main road with bright yellow dashed warning lane (`1.5s`).
 2. **`temple_fair_courtyard` (ลานวัดงานประจำปี):** Symmetric central rounded pavilion pillars (LOS cover) + outer fairground ring (`zone.temple` heals `temple_dog` slightly & boosts `ufo_master` merit gain). *Chaos Event:* Falling giant festival lanterns / firework burst telegraphed in circles.
 3. **`zoo_lagoon` (สวนสัตว์เปิด & บึงน้ำ):** Central/flanking lagoon (`zone.water` heals `canal_monitor` & `bouncy_hippo`, mildly slows non-amphibians) + grassy outer lanes. *Chaos Event:* Zookeeper splash wave sweeping across the lagoon pushing non-water units outward.
@@ -44,8 +55,8 @@ Arena size follows the mode, in world units (width × height). In M1 tests, two 
 | `1v1`, `2v2` | `10×10` to `12×12` |
 | `3v3`, `8-Ball Royale` | `14×14` to `16×16` |
 
-- A map JSON has one fixed `arena`, so a launch map offered in both tiers needs one JSON per tier.
-- Three `3.0`-unit lanes already take `9.0` units. On a `10`-wide arena that leaves `1.0` in total for the two dividers of a road-plus-alleys layout such as `soi_and_mainroad`.
+- A map JSON has one fixed `arena`, so a theme offered in both tiers needs one JSON per tier. At launch only `soi_and_mainroad` is (see [Launch Maps](#launch-maps-3-themes-4-jsons)).
+- Three `3.0`-unit lanes already take `9.0` units. On a `10`-wide arena that leaves `1.0` in total for the two dividers of a road-plus-alleys layout such as `soi_and_mainroad`, which is why the launch duel maps are `12×12` (`3.0` left).
 - Tiers are a design rule. The validator does not check them yet.
 - The M1 practice map [training_yard.json](../src/data/maps/training_yard.json) is `11×14` and sits outside the tiers. Do not use it to judge pacing.
 

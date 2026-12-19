@@ -1,6 +1,6 @@
 # TambonFight (ตำบลไฟต์) — Specification Index
 
-> **Status:** Milestone 1 Complete · Docs Synced Before M2  
+> **Status:** Milestone 1 Complete · M2 Rulings Locked, M2 Not Started  
 > **Directory:** `tambonfight/`  
 > **Repository:** `https://github.com/T3thr/tambonfight`  
 > **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  
@@ -17,7 +17,7 @@
 | **ADR-004** | Renderer | PixiJS v8 with **WebGL2 default** (optional WebGPU fallback only), plus **DOM / Canvas 2D overlay** for all Thai text (never `BitmapText` for Thai) |
 | **ADR-005** | Video Export | **WebCodecs + Mediabunny** deterministic frame-by-frame `1080×1920 @ 60fps` (no `mp4-muxer`), pre-checked with `VideoEncoder.isConfigSupported()`, monotonic media clock A/V sync, `MediaRecorder` fallback |
 | **ADR-006** | Simulation Core | Pure deterministic TypeScript (headless), offloaded to Web Workers for SeedScout / Balance runner; Rust/WASM only if benchmarks prove bottleneck |
-| **ADR-007** | Physics Kernel | Custom Deterministic Impulse Kernel v2 (not Rapier2D), 60Hz fixed tick, sorted-ID `O(N²)` broadphase, conditional sub-stepping + swept-circle CCD for fast dashes/projectiles, LUT/non-trig math + 60-tick checksum |
+| **ADR-007** | Physics Kernel | Custom Deterministic Impulse Kernel v2 (not Rapier2D), 60Hz fixed tick, sorted-ID `O(N²)` broadphase, swept-circle CCD (TOI) for every body and projectile vs solids + conditional sub-stepping for body-to-body contacts, LUT/non-trig math + 60-tick checksum |
 | **ADR-008** | Battle System | Zero-hardcode Data-Driven GAS: Tag & Interaction Matrix, 4 StackingPolicies + Overflow Ultimate, Sequential CC DR + Immunity, Summon Governance (Cap + Merge/Promote), Dual-Preset Ruleset JSON (`standard_balanced` vs `chaos_tiktok`) |
 | **ADR-009** | Maps & Hazards | 4-Layer Map Schema (Rounded Obstacles, Tag Zones, Destructibles, Seeded 3-Stage Telegraph Hazards) + Sudden Death Shrinking Ring + Automated Map Validator |
 | **ADR-010** | Visual & IP | **AI-generated / cartoon PNG sticker sprites** (NOT balls; circles/capsules are physics hitboxes only), Thai Street Arcade × Bold Editorial Comic (no AI slop, no pixel/CRT scanlines), **Safe Parody 100%** |
@@ -28,8 +28,15 @@
 2. [02-tech-stack-and-architecture.md](./02-tech-stack-and-architecture.md) — Stack, Mediabunny pipeline, target repo layout, lessons harvested from `animal-ball-fight`
 3. [03-physics-and-math-spec.md](./03-physics-and-math-spec.md) — Deterministic Impulse Kernel v2, CCD, anti-stuck, determinism checksums, Wall-Slam & Pinball combos
 4. [04-gas-battle-system-spec.md](./04-gas-battle-system-spec.md) — Data-driven GAS, Tag/Synergy matrix, Stacking, CC DR, Summon Governance, Scaling & Ruleset JSON
-5. [05-maps-and-ux-studio-spec.md](./05-maps-and-ux-studio-spec.md) — 4-layer map schema, 3 launch maps, validator, Visual/UX rules, 90s Arcade Intro, TikTok 9:16 Safe Zones, 3-Tab Studio
-6. [06-worker-prompt-m1.md](./06-worker-prompt-m1.md) — Copy-paste Milestone 1 delegation prompt tailored for Claude Opus 5.5
+5. [05-maps-and-ux-studio-spec.md](./05-maps-and-ux-studio-spec.md) — 4-layer map schema, 4 launch map JSONs across 3 themes, validator, Visual/UX rules, 90s Arcade Intro, TikTok 9:16 Safe Zones, 3-Tab Studio
+
+**Historical, not canonical:** [prompts/](./prompts/) holds past delegation prompts, such as [m1-foundation.md](./prompts/m1-foundation.md). The specs above always win.
+
+## Governance & Versioning
+
+- [AGENTS.md](../AGENTS.md) — Working rules for coding agents
+- [CHANGELOG.md](../CHANGELOG.md) — What changed in each release
+- `ENGINE_VERSION` in [constants.ts](../src/core/sim/constants.ts) — Simulation version, separate from the repo's release tags. It changes only when old seeds play out differently.
 
 ## Delivery Milestones
 

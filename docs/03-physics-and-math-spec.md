@@ -76,7 +76,7 @@ Harvested and upgraded from `animal-ball-fight`'s proven kernel:
    - Each bounce escalates the combo popup (`x2`, `x3`, `BOUNCE!`), creating hilarious viral 9:16 chain reactions.
 3. **Stun / Root stay knockbackable:** a stunned or rooted body stops moving itself but can still be shoved, slammed and chained. `village_chief` depends on this: one shot both stuns and knocks back.
 4. **Shrinking Ring is a sensor, not a wall:** it damages bodies whose center is outside and never blocks them. As a solid it would crush bodies against obstacles.
-   - **Director Ruling (M2): soft inward bounce bias.** When a body outside the ring bounces, bend its exit gently toward the arena center. Skip bodies that are dashing or knocked back. M1 has no such steering. Adding it changes old replays, so bump `ENGINE_VERSION` and re-record the golden digests.
+   - **Director Ruling (M2): soft inward bounce bias.** When a body outside the ring bounces, bend its exit gently toward the arena center, with the blend locked at `RING_INWARD_BLEND = 0.45`. Skip bodies that are dashing or knocked back. M1 has no such steering. Adding it changes old replays, so the M2 change that adds it must also set `ENGINE_VERSION = "1.1.0"` and re-record the golden digests.
 
 ### Baseline Constants (M1)
 Starting values for the M2 balance runner to tune.
