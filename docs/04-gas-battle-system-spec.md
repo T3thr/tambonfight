@@ -8,9 +8,27 @@ All characters, skills, statuses, zones, and rulesets live in declarative JSON/T
 - **Semantic Tag Hierarchy:** Dot-namespaced strings for precise matching:
   - Species: `species.animal`, `species.human`
   - Faction/Theme: `faction.temple`, `faction.street`, `faction.law`, `faction.zoo`, `faction.village`, `faction.park`, `faction.scifi`
-  - Combat Role / Trait: `trait.fast`, `trait.heavy`, `trait.pack`, `trait.amphibian`, `trait.projectile`, `trait.melee`, `trait.aoe`
+  - Combat Role / Trait: `trait.fast`, `trait.heavy`, `trait.pack`, `trait.amphibian`, `trait.projectile`, `trait.melee`, `trait.aoe`, plus the ten roster traits mapped below
   - Status Categories: `status.buff`, `status.debuff`, `status.cc.hard`, `status.cc.soft`, `status.intoxicated`, `status.rooted`, `status.stunned`, `status.shield`, `status.immune`
   - Zone Tags: `zone.alley`, `zone.temple`, `zone.water`, `zone.road`, `zone.arena_hazard`
+- **Roster Trait Mapping (Director Ruling):** the shorthand tags in [01](./01-vision-and-roster.md) that had no namespace here are all traits:
+
+  | Shorthand in 01 | Canonical tag | Fighter |
+  | :--- | :--- | :--- |
+  | `night` | `trait.night` | `bandit_cat` |
+  | `trickster` | `trait.trickster` | `bandit_cat` |
+  | `wealth` | `trait.wealth` | `ufo_master` |
+  | `star` | `trait.star` | `bouncy_hippo` |
+  | `water` | `trait.water` | `bouncy_hippo` |
+  | `vehicle` | `trait.vehicle` | `alley_rider` |
+  | `weapon` | `trait.weapon` | `village_chief` |
+  | `shotgun` | `trait.weapon.shotgun` | `village_chief` |
+  | `checkpoint` | `trait.checkpoint` | `checkpoint_cop` |
+  | `toxin` | `trait.toxin` | `canal_monitor` |
+
+  - Only dotted tags are valid data. The validator ([common.ts](../src/core/schema/common.ts)) rejects the colon forms used as shorthand in 01, such as `species:human`.
+  - `trait.water` describes a fighter; `zone.water` is a place. Neither implies the other.
+  - **Nested tags match exactly in M1:** `trait.weapon` does not match `trait.weapon.shotgun`. Give `village_chief` both tags unless M2 adopts prefix matching.
 - **Counter / Bonus Rules:** Declarative modifier rules match `attackerTags`, `defenderTags`, `sourceAbilityTags`, `zoneTags`, and `requiredStatuses` (e.g., `temple_dog`: if `defender has faction.temple` → `damageMult *= 0.75`; `bandit_cat`: if `defender has species.human` → `damageMult *= 1.20`).
 - **Team Synergy Breakpoints (2 / 4 / 6):** In NvN modes (2v2, 3v3, custom squads), matching distinct fighters sharing a synergy tag activates stepped team bonuses defined in `synergies.json` (e.g., `street (2): +8% speed`, `street (4): +18% speed & +15% wall-slam`).
 - **Dispel / Purge API:** Any ability can execute `purge({ target, matchTags, requireTargetTags?, bonusDamagePerPurged })` (e.g., `checkpoint_cop`: if `target has status.intoxicated`, purge ALL `status.buff` and apply bonus damage).
@@ -31,8 +49,8 @@ Every status / resource definition **must** declare a `stackingPolicy`:
   - Example: `ท่านจานบิน` accumulates `stack:merit` via `on_hit` of hammer swing → at `4/4` triggers `ufo_beam_barrage` with clear telegraph + optional 9:16 TikTok camera cut-in!
 
 ## 3. CC Guardrails (No Stun-Lock)
-- **Hard CC:** `stun`, `root`, `taunt_lock` (blocks movement and/or casting).
-- **Soft CC:** `slow`, `intoxicated` (aim/bounce deflection), `charge_dampen`.
+- **Hard CC:** `stun`, `root` (blocks movement and/or casting). Neither blocks knockback: a stunned or rooted target can still be shoved and slammed ([03 §6](./03-physics-and-math-spec.md#6-tiktok-physics-twists-momentum-juice)).
+- **Soft CC:** `slow`, `intoxicated` (aim/bounce deflection), `charge_dampen`, `taunt` (forces target choice). `taunt` was previously listed as hard CC (`taunt_lock`); the Director ruled it soft.
 - **Sequential Diminishing Returns (Hard CC only):**
   - Inside a rolling DR window (`drWindowTicks = 300`, i.e., `5.0s` since last hard CC ended):
     - 1st Hard CC: `100%` duration
@@ -71,3 +89,27 @@ Same simulation engine, zero branch divergence — just swap JSON:
 | Wall-Slam & Pinball Mult | `1.0×` | `1.6×` (explosive knockback drama) |
 | Dynamic Map Hazards | **OFF** (static symmetric + Tag Zones + Ring) | **ON** (1–2 signature events + destructibles) |
 | Shrinking Ring Start | `40s` | `25s` |
+| Shrinking Ring Closes Over | `20s` | `15s` |
+| Match Limit | `90s` | `60s` |
+
+## 7. M2 Ability Primitives (Director Ruling, Not Built Yet)
+Four data-driven additions cover the roster mechanics that the M1 schema cannot express. [gas.ts](../src/core/schema/gas.ts) **rejects all of them today**, so M2 must extend the schema first. The primitive names, `hp_threshold` and `maxUsesPerMatch` are ruled. Other field names are proposals for M2 to confirm.
+
+| Primitive | Where it goes | Used by |
+| :--- | :--- | :--- |
+| `grant_guard` | new `effects[].kind` | `bandit_cat` (เก้าชีวิตทรงโจร) |
+| `blink_decoy` | new `effects[].kind`, with a new `trigger.kind = "hp_threshold"` | `ufo_master` (หนีหายไร้ร่องรอย) |
+| `taunt` | a status tagged `status.cc.soft`, applied with the existing `apply_status` | `bouncy_hippo` (ขี้เหวี่ยงแต่ขี้อ้อน) |
+| `trail` | new `delivery.kind` | `alley_rider` (ซอกแซกปาดหน้า) |
+
+1. **`grant_guard` (evade):** arms the caster to negate the next incoming hit, then emits the existing `on_dodge` event. The speed burst and empowered counter hang off `on_dodge` as ordinary data.
+   - Proposed: `{ kind: "grant_guard", charges, durationTicks }`
+2. **`blink_decoy` (escape):** leaves a decoy behind and moves the caster to a safe spot.
+   - Proposed trigger: `{ kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 }`. The use count is match state, so the checksum covers it.
+   - The destination must be clear of solids and chosen symmetrically, so that mirrored matches stay exact.
+   - A blink is not a move: it must not be swept, or it would hit walls and trigger every zone in between.
+3. **`taunt` (soft CC):** the target prefers the taunter when choosing a target (top of the priority order in §4). It can still move and cast, and hard-CC diminishing returns do not apply.
+   - The status has to remember who applied it, and needs a data field that marks it as a taunt. The engine must not check for the id `"taunt"`.
+4. **`delivery.kind = "trail"` (slipstream):** drops short-lived sensor nodes along the caster's path. Allies who touch a node receive the ability's `effects` (`+25%` speed for `alley_rider`).
+   - Proposed: `{ kind: "trail", radius, nodeIntervalTicks, nodeLifetimeTicks }`
+   - Nodes are sensors, never solids, and are swept in tick step 7 ([03 §7](./03-physics-and-math-spec.md#7-tick-execution-order-fixed--symmetric)).

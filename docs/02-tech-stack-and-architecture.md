@@ -15,6 +15,22 @@
 | **Fonts** | `@fontsource/kanit` + bold Thai display pairing + UI sans with `tabular-nums` | Self-hosted, guaranteed loaded before first frame of Mediabunny export |
 | **Testing** | Vitest 4 + Playwright + Automated Map/Schema/Contrast Validators | Locks determinism, mirror symmetry, map clearance, token contrast, and e2e export |
 
+### Pinned Majors & Install Workaround
+Two packages are deliberately held below the registry's `latest` (checked Dec 2026). See [package.json](../package.json).
+
+| Package | Pinned | `latest` | Why |
+| :--- | :--- | :--- | :--- |
+| `typescript` | `~6.0.3` | `7.1.2` | Locked to TS 6; the tilde keeps a routine update from crossing to 7 |
+| `vitest` | `^4.1.12` | `5.1.2` | Locked to Vitest 4 |
+
+- **`overrides.vitest` must always equal `devDependencies.vitest`.** Change both in the same edit.
+- **Why the override exists:** npm `10.9.8` crashes while resolving peers (`Cannot read properties of null (reading 'edgesOut')`). An optional devtools peer of Vite asks for `vitest@*`, which resolves to 5.x and conflicts with the pinned 4.x.
+
+### Bounded Caveat: Firefox (SpiderMonkey) Not Yet Verified
+- **Verified in M1:** 900 identical headless matches gave the same checksums and events in V8 (Node) and JavaScriptCore (Safari's engine, with and without JIT).
+- **Not verified:** SpiderMonkey. The kernel uses only operations the language specifies exactly (see [03 §1](./03-physics-and-math-spec.md#1-determinism-contract-cross-browser-seed-sync)), so a match is expected, but it has never been run.
+- **Action:** Add a SpiderMonkey run to CI by Phase 2, before Online Rooms rely on cross-browser checksums. The M1 comparison was a one-off and is not in `tests/`, so CI needs its own harness. Until then, do not claim Firefox seed sync.
+
 ## Export Pipeline Architecture (Mediabunny + WebCodecs)
 
 ```text

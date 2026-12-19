@@ -29,10 +29,25 @@ Every arena JSON under `src/data/maps/` is structured in 4 distinct layers:
 - **Spatial Guardrails:**
   - **Minimum Corridor Clearance:** Every navigable passage **≥ 2.5×–3.0×** the diameter of the largest fighter hitbox in the roster.
   - **Automated Map Validator (`npm run validate:maps`):** Fails CI/build if a map violates:
-    - Symmetry check (Layer 1 & spawns)
-    - Corridor width check (`≥ 2.5 × maxFighterDiameter`)
-    - Spawn clearance (no overlap with obstacles or hazard cores)
-    - Flood-fill / reachability between all spawn points.
+    - **Symmetry: Layers 1–3 and spawns.** Every obstacle, tag zone and destructible needs an exact image under the map's `symmetry` (`mirror_x`, `mirror_y` or `point`), with the same properties. Near matches fail, because mirrored matches are only identical when coordinates are. Spawn slots `2k` and `2k + 1` must be each other's image.
+    - **Hazards (Layer 4) are exempt from symmetry:** a bus has to come from one side, and hazards only run in rulesets with `dynamicHazards` on.
+    - **Corridor width:** every gap between permanent solids must be `0` (touching) or `≥ 2.5 × maxFighterDiameter`, which is `3.0` units for the `0.6` radius limit. Destructibles are ignored because they break.
+    - **Spawn clearance:** no overlap with obstacles, destructibles, the arena edge, another spawn, or any point on a hazard's route.
+    - **Flood-fill / reachability** between all spawn points, ignoring destructibles.
+  - Runs automatically before `npm run build`, and fails if it finds no maps. See [validator.ts](../src/core/map/validator.ts).
+
+### Arena Scaling Tiers
+Arena size follows the mode, in world units (width × height). In M1 tests, two fighters on an oversized `19×19` arena could go a whole match without touching.
+
+| Modes | Arena size |
+| :--- | :--- |
+| `1v1`, `2v2` | `10×10` to `12×12` |
+| `3v3`, `8-Ball Royale` | `14×14` to `16×16` |
+
+- A map JSON has one fixed `arena`, so a launch map offered in both tiers needs one JSON per tier.
+- Three `3.0`-unit lanes already take `9.0` units. On a `10`-wide arena that leaves `1.0` in total for the two dividers of a road-plus-alleys layout such as `soi_and_mainroad`.
+- Tiers are a design rule. The validator does not check them yet.
+- The M1 practice map [training_yard.json](../src/data/maps/training_yard.json) is `11×14` and sits outside the tiers. Do not use it to judge pacing.
 
 ## 2. Visual Identity: Thai Street Arcade × Bold Editorial Comic
 - **No AI Slop:** Ban purple gradients, gratuitous neon glows, glossy blobs, gradient text, emoji soup, and busy noisy backgrounds.
