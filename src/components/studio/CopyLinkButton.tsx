@@ -27,7 +27,7 @@ export function CopyLinkButton({ config }: { config: MatchConfig }) {
       </span>
       {current && !current.ok && (
         <label className="block text-sm">
-          เบราว์เซอร์ไม่ให้คัดลอกอัตโนมัติ แตะลิงก์แล้วคัดลอกเอง
+          เบราว์เซอร์ไม่ให้คัดลอกอัตโนมัติ แตะลิงก์แล้วคัดลอกเอง{" "}
           <input readOnly value={current.url} onFocus={(event) => event.target.select()} className={`${FIELD} mt-1 w-full`} />
         </label>
       )}

@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { byId } from "../src/core/gas/registry";
 import { applyStatus } from "../src/core/gas/status";
@@ -49,6 +49,15 @@ describe("the shipped content", () => {
     };
     expect(DUEL_MAPS.map(size)).toEqual([[12, 12, 4], [12, 12, 4], [12, 12, 4]]);
     expect(size(SQUAD_MAP)).toEqual([16, 16, 8]);
+  });
+});
+
+describe("a directory on a validator's command line", () => {
+  it.each(["validate-data", "validate-maps"])("%s refuses anything outside the repository and the temp folder", (name) => {
+    // The second one only starts like the repository.
+    for (const outside of ["..", `../${basename(process.cwd())}-copy`, "src/../../elsewhere"]) {
+      expect(script(name, outside)).toMatchObject({ status: 1, stdout: "", stderr: expect.stringContaining("is outside") });
+    }
   });
 });
 

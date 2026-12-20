@@ -6,7 +6,9 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
-M4: the clip studio. M4-A is its engine room and M4-B the pages on top. `ENGINE_VERSION = "1.2.0"`, unchanged, and so is every golden digest.
+## [1.0.0] - 2026-12-20
+
+Phase 1 is complete: M4, the clip studio, and a hardening pass over the Security and Reliability findings of SonarCloud. M4-A is the studio's engine room and M4-B the pages on top. `ENGINE_VERSION = "1.2.0"`, unchanged, and so is every golden digest.
 
 ### Added
 
@@ -26,6 +28,7 @@ M4: the clip studio. M4-A is its engine room and M4-B the pages on top. `ENGINE_
 - `/replays`: the matches saved in this browser, whether each still plays out the same, and buttons to open, share or delete it.
 - A search ends when the matchup changes, when an export starts and when the page is left. An export holds the preview, which then draws nothing.
 - Tests for the studio's helpers and its scouting runs, and a server render of `/`, `/studio` and `/replays` with every browser global set to throw. The content-id scan covers `src/components/studio/`.
+- Tests that pin how an emoji seed plays and hashes, and that the validators refuse a directory outside their roots.
 
 ### Changed
 
@@ -34,6 +37,22 @@ M4: the clip studio. M4-A is its engine room and M4-B the pages on top. `ENGINE_
 - `/arena` and the studio share their buttons, switches and choices in `src/components/ui/controls.tsx`.
 - The DOM HUD and the painted one share their sizes and the winner's wording in `hud-snapshot.ts`.
 - `tsconfig.json` leaves out `out/`, where the bundler puts a copy of the worker's source that does not compile on its own.
+- The frame loop of `ArenaView` is split into named steps. It draws the same frames.
+- The tab list of the studio can take focus from a script or a click. The Tab key still goes to the open tab alone.
+
+### Fixed
+
+- A live recording that fails without an `Error` of its own now always reports one.
+
+### Security
+
+- `validate:maps` and `validate:data` read only inside the repository and the system's temp folder, and exit 1 for any other directory.
+- CI installs with `npm ci --ignore-scripts`, so no dependency runs code while it is installed.
+
+#### Known Limitations
+
+- Engine `1.2.0` is verified in V8 only. The JavaScriptCore comparison covered `1.0.0`, and Firefox (SpiderMonkey) has never been run, so cross-browser seed sync is not claimed. See [docs/02](docs/02-tech-stack-and-architecture.md#bounded-caveat-firefox-spidermonkey-not-yet-verified).
+- Clip export is not verified in Safari, in Firefox or on phones. That, and end-to-end tests with Playwright, are deferred to Phase 2.
 
 ## [0.3.0-m3] - 2026-12-20
 

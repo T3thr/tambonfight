@@ -27,7 +27,7 @@ export function useClipExport(sound: boolean) {
 
   useEffect(() => {
     let current = true;
-    probeExportSupport(sound)
+    void probeExportSupport(sound)
       .catch((): ExportSupport => ({ mode: "unsupported" }))
       .then((how) => current && setProbed({ sound, how }));
     return () => {

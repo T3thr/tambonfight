@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { prettifyError, ZodError } from "zod";
 import { loadMap } from "../src/core/map/loader";
 import { validateMap } from "../src/core/map/validator";
+import { dataDirectory } from "./data-directory";
 
 function issuesIn(file: string): string[] {
   try {
@@ -13,7 +14,7 @@ function issuesIn(file: string): string[] {
   }
 }
 
-const directory = process.argv[2] ?? "src/data/maps";
+const directory = dataDirectory("src/data/maps");
 const files = readdirSync(directory).filter((name) => name.endsWith(".json"));
 let invalid = 0;
 for (const name of files.sort()) {

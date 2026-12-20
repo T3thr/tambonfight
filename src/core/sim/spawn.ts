@@ -151,7 +151,7 @@ function safestSpot(state: MatchState, caster: Body, distance: number, clearance
     const spots = clearSpots(state, position, inward, chirality, distance * reach, stats.radius + clearance).map(({ at }) => at);
     const inside = spots.filter((at) => length(at.x, at.y) <= state.ringRadius);
     const options = inside.length > 0 ? inside : spots;
-    if (options.length > 0) return options.reduce((best, at) => (danger(at) > danger(best) ? at : best));
+    if (options.length > 0) return options.reduce((best, at) => (danger(at) > danger(best) ? at : best), options[0]!);
   }
   return null;
 }

@@ -71,14 +71,14 @@ const LONGEST_LINK = 4096;
 /** The payload as base64url: letters, digits, - and _, so it goes into a URL as it is. */
 export function encodeChallenge(config: MatchConfig): string {
   const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, ...fingerprintOf(config), config }));
-  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return btoa(String.fromCodePoint(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 export function decodeChallenge(text: string): ChallengeResult {
   if (text.length > LONGEST_LINK || !/^[\w-]+$/.test(text)) return fail("corrupt");
   let payload: z.infer<typeof payloadSchema>;
   try {
-    const bytes = Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0));
+    const bytes = Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (char) => char.codePointAt(0)!);
     payload = payloadSchema.parse(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
   } catch {
     return fail("corrupt");

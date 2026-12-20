@@ -33,7 +33,7 @@ function open(): ReplayDb | null {
 export async function saveReplay(replay: Pick<ReplayRecord, "config" | "directorOptions" | "summary" | "title">): Promise<number | null> {
   const replays = open()?.replays;
   if (!replays) return null;
-  return replays.add({ ...replay, ...fingerprintOf(replay.config), schemaVersion: 1, createdAt: Date.now() });
+  return await replays.add({ ...replay, ...fingerprintOf(replay.config), schemaVersion: 1, createdAt: Date.now() });
 }
 
 /** Newest first. */
@@ -42,7 +42,7 @@ export async function listReplays(): Promise<ReplayRecord[]> {
 }
 
 export async function getReplay(id: number): Promise<ReplayRecord | undefined> {
-  return open()?.replays.get(id);
+  return await open()?.replays.get(id);
 }
 
 export async function deleteReplay(id: number): Promise<void> {

@@ -11,7 +11,7 @@ export interface Rng {
 export function createRng(seed: string): Rng {
   let h = 1779033703 ^ seed.length;
   for (let i = 0; i < seed.length; i++) {
-    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
+    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); // NOSONAR S7758: xmur3 is defined over UTF-16 units
     h = (h << 13) | (h >>> 19);
   }
   h = Math.imul(h ^ (h >>> 16), 2246822507);

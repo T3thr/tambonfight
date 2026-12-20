@@ -79,7 +79,7 @@ export function introTimeline({ lineup, registry, roster, seed }: IntroInput, ca
     badges: badgesOf(fighter, registry),
   });
   const first = (entry: LineupEntry, i: number) => (teams.length === 2 ? entry.teamId === teams[0] : i % 2 === 0);
-  const sides: IntroTimeline["sides"] = [lineup.filter(first).map(card), lineup.filter((entry, i) => !first(entry, i)).map(card)];
+  const sides: IntroTimeline["sides"] = [lineup.filter((entry, i) => first(entry, i)).map(card), lineup.filter((entry, i) => !first(entry, i)).map(card)];
 
   if (calm) {
     const locks = cells.flatMap((_, cell) => (picked(cell) ? [{ at: CALM_LOCK, cell }] : []));

@@ -42,9 +42,9 @@
 }
 
 /* Two rings: ink shows on paper and marigold on asphalt, so focus is clear on both. */
-@utility focus-ring {
-  &:focus-visible,
-  &:has(:focus-visible) {
+@layer utilities {
+  .focus-ring:focus-visible,
+  .focus-ring:has(:focus-visible) {
     outline: 3px solid var(--color-marigold);
     outline-offset: 3px;
     box-shadow: 0 0 0 3px var(--color-ink);

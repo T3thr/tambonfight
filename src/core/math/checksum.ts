@@ -26,7 +26,7 @@ export function checksum(value: unknown, hash = FNV_OFFSET): number {
     case "string":
       hash = hashNumber(hash, value.length);
       for (let i = 0; i < value.length; i++) {
-        const unit = value.charCodeAt(i);
+        const unit = value.charCodeAt(i); // NOSONAR S7758: hashes UTF-16 units; a code point would not fit in two bytes
         hash = hashByte(hashByte(hash, unit & 0xff), unit >>> 8);
       }
       return hash;

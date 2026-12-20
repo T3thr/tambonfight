@@ -4,13 +4,16 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 
 ## Status
 
+**Phase 1 (M1–M4) is complete: `v1.0.0`.**
+
 | Milestone | Scope | State |
 | :--- | :--- | :--- |
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
 | **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Done (`v0.2.0-m2`) |
 | **M3** | PixiJS arena, sticker fighters, arcade intro, sound | Done (`v0.3.0-m3`) |
-| **M4-A** | Seed scout, challenge links, MP4 export, replay storage | Built, not released |
-| **M4-B** | The 3-tab clip studio and the saved replays page | Built, awaiting the M4 audit |
+| **M4-A** | Seed scout, challenge links, MP4 export, replay storage | Done (`v1.0.0`) |
+| **M4-B** | The 3-tab clip studio and the saved replays page | Done (`v1.0.0`) |
+| **Phase 2** | Online rooms, AI art pack in place of the placeholder stickers, cross-browser CI | Next |
 
 | Page | What it does |
 | :--- | :--- |

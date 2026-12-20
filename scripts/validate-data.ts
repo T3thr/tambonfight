@@ -6,11 +6,12 @@ import { registryIssues } from "../src/core/gas/registry";
 import { abilitySchema, statusSchema, synergySchema, zoneEffectSchema } from "../src/core/schema/gas";
 import { rosterEntrySchema } from "../src/core/schema/roster";
 import { rulesetSchema } from "../src/core/schema/ruleset";
+import { dataDirectory } from "./data-directory";
 
 /** The locked launch roster: docs/01. */
 const SPECIES_SPLIT = { "species.animal": 4, "species.human": 4 };
 
-const directory = process.argv[2] ?? "src/data";
+const directory = dataDirectory("src/data");
 const issues: string[] = [];
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(join(directory, path), "utf8"));

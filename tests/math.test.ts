@@ -54,6 +54,14 @@ describe("rotateByTan", () => {
   });
 });
 
+describe("text outside the 16-bit range", () => {
+  it("counts as its two UTF-16 units, in a seed and in a checksum", () => {
+    // Recorded with charCodeAt. codePointAt would replay old emoji seeds differently.
+    expect(createRng("🐕🔥").state).toBe(356308500);
+    expect(checksum("🐕🔥")).toBe(0x04d234a2);
+  });
+});
+
 describe("checksum", () => {
   // Published FNV-1a 32-bit test vectors.
   it.each([

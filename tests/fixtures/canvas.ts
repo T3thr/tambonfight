@@ -183,7 +183,7 @@ export class RecordingContext {
   clearRect(): void {}
 
   private get size(): number {
-    return Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1] ?? 10);
+    return Number.parseFloat(this.font.split(" ").find((part) => part.endsWith("px")) ?? "10");
   }
   measureText(text: string): { width: number } {
     return { width: [...text].filter((char) => !COMBINING.test(char)).length * this.size * 0.6 };

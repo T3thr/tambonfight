@@ -29,8 +29,8 @@ function picture(state: MatchState, signs: Signs): string {
     ]),
     state.fields.map(({ collider, entityId, inside }) => [entityId, flip(signs, collider), collider.r, inside]),
     state.projectiles.map((p) => [p.entityId, flip(signs, p.position)]),
-    state.solids.filter((solid) => solid.kind === "prop").map((solid) => solid.hp).sort(),
-    state.events.map((event) => event.type).sort(),
+    state.solids.filter((solid) => solid.kind === "prop").map((solid) => solid.hp).sort((a, b) => a - b),
+    state.events.map((event) => event.type).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   ]);
 }
 

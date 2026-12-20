@@ -55,6 +55,14 @@ const LONGEST_FRAME = 0.1;
 
 const pixelRatio = () => Math.min(2, window.devicePixelRatio);
 
+/** Wipes the text layer and sets it to the stage's own units. */
+function clearStage(context: CanvasRenderingContext2D): void {
+  const { height, width } = context.canvas;
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.scale(width / STAGE.width, height / STAGE.height);
+}
+
 /** One match: the intro, then the PixiJS arena with the Canvas 2D text over it and the HUD over both. */
 export function ArenaView({ controls, director, match, paused = false, showSafeZones }: ArenaViewProps) {
   const frame = useRef<HTMLDivElement>(null);
@@ -148,6 +156,42 @@ export function ArenaView({ controls, director, match, paused = false, showSafeZ
       // Seconds of fight shown so far, hitstops included: the clock a clip runs on.
       let fought = 0;
 
+      /** Moves the intro on by `moved` seconds and paints it. False once it is over. */
+      const showIntro = (moved: number, wanted: boolean): boolean => {
+        introAt = wanted ? introAt + moved : INTRO.end;
+        // An intro switched off is skipped in silence, not with every tick it had left at once.
+        if (wanted) player.play(introSounds.filter(({ at }) => at > heard && at <= introAt));
+        heard = introAt;
+        // A sum of sixtieths can fall a hair short of the end.
+        if (introAt < INTRO.end - 1e-9) {
+          paintIntro(context, timeline!, introAt, pictures);
+          return true;
+        }
+        introAt = INTRO.end;
+        setInIntro(false);
+        return false;
+      };
+
+      /** Plays the fight on, or takes the single ticks asked for. Returns the seconds of it that went by. */
+      const fight = (playing: boolean, seconds: number, speed: number, stepped: number): number => {
+        if (playing) {
+          playback.speed = speed;
+          alpha = playback.advance(seconds, tick);
+          return Math.min(LONGEST_FRAME, seconds) * speed;
+        }
+        if (stepped <= 0) return 0;
+        for (let i = 0; i < stepped; i++) tick();
+        alpha = 1;
+        return TICK_SECONDS;
+      };
+
+      const paintText = (director: DirectorOptions, calm: boolean) => {
+        const cutIn = director.showCutIns ? cutIns.live : null;
+        if (director.showCallouts) paintCallouts(context, current.callouts.live, current.view, calm, cutIn ? 1 - cutIns.focus : 1);
+        if (cutIn) paintCutIn(context, cutIn, pictures, calm);
+        paintCaptions(context, captionsOf(match, director, fought));
+      };
+
       const draw = (now: number) => {
         request = requestAnimationFrame(draw);
         const seconds = Math.max(0, now - last) / 1000;
@@ -162,42 +206,21 @@ export function ArenaView({ controls, director, match, paused = false, showSafeZ
         if (paused && !stale.current) return;
         stale.current = false;
         const calm = calmQuery.matches;
-        const { height, width } = context.canvas;
-        context.setTransform(1, 0, 0, 1, 0, 0);
-        context.clearRect(0, 0, width, height);
-        context.scale(width / STAGE.width, height / STAGE.height);
+        clearStage(context);
 
         let elapsed = 0;
         if (introAt < INTRO.end) {
-          introAt = !intro ? INTRO.end : introAt + (playing ? Math.min(LONGEST_FRAME, seconds) * speed : stepped * TICK_SECONDS);
-          // An intro switched off is skipped in silence, not with every tick it had left at once.
-          if (intro) player.play(introSounds.filter(({ at }) => at > heard && at <= introAt));
-          heard = introAt;
-          // A sum of sixtieths can fall a hair short of the end.
-          if (introAt < INTRO.end - 1e-9) {
-            paintIntro(context, timeline!, introAt, pictures);
-            return;
-          }
-          introAt = INTRO.end;
-          setInIntro(false);
-        } else if (playing) {
-          playback.speed = speed;
-          alpha = playback.advance(seconds, tick);
-          elapsed = Math.min(LONGEST_FRAME, seconds) * speed;
-        } else if (stepped > 0) {
-          for (let i = 0; i < stepped; i++) tick();
-          alpha = 1;
-          elapsed = TICK_SECONDS;
+          const moved = playing ? Math.min(LONGEST_FRAME, seconds) * speed : stepped * TICK_SECONDS;
+          if (showIntro(moved, intro)) return;
+        } else {
+          elapsed = fight(playing, seconds, speed, stepped);
         }
 
         // The same layers in the same order as ClipRenderer, with the HUD in the DOM on top.
         fought += elapsed;
         cutIns.advance(elapsed);
         current.draw({ state, alpha, seconds: elapsed, calm });
-        const cutIn = director.showCutIns ? cutIns.live : null;
-        if (director.showCallouts) paintCallouts(context, current.callouts.live, current.view, calm, cutIn ? 1 - cutIns.focus : 1);
-        if (cutIn) paintCutIn(context, cutIn, pictures, calm);
-        paintCaptions(context, captionsOf(match, director, fought));
+        paintText(director, calm);
         app.render();
 
         if (elapsed > 0 && now >= hudDue) {
@@ -264,7 +287,9 @@ export function ArenaView({ controls, director, match, paused = false, showSafeZ
   return (
     <div ref={frame} className="relative aspect-9/16 w-full overflow-hidden bg-asphalt outline-1 outline-paper/20" data-testid="arena">
       <div ref={host} className="absolute inset-0" />
-      <canvas ref={text} className="absolute inset-0 size-full" aria-hidden />
+      <div className="absolute inset-0" aria-hidden>
+        <canvas ref={text} className="size-full" />
+      </div>
       <div className="absolute top-0 left-0 origin-top-left" style={{ width: STAGE.width, height: STAGE.height, transform: `scale(${scale})` }}>
         {hud && scale > 0 && shown.showHud && (
           // Laid out under the intro, so that its portraits are ready the moment the fight starts.
@@ -276,7 +301,7 @@ export function ArenaView({ controls, director, match, paused = false, showSafeZ
       </div>
       {error && (
         <p role="alert" className="absolute inset-x-4 top-1/2 border-3 border-ink bg-paper p-4 text-ink">
-          เปิดสนามไม่ได้ ลองอัปเดตเบราว์เซอร์หรือเปิดใช้ WebGL แล้วโหลดหน้านี้ใหม่
+          เปิดสนามไม่ได้ ลองอัปเดตเบราว์เซอร์หรือเปิดใช้ WebGL แล้วโหลดหน้านี้ใหม่{" "}
           <span className="mt-2 block text-sm break-all text-pencil">{error}</span>
         </p>
       )}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { teamColor } from "../../render/theme";
 import type { ReplayRecord } from "../../studio/storage";
 import { game, MODES } from "../arena/match-setup";
@@ -17,6 +17,11 @@ const savedAt = (time: number) => new Intl.DateTimeFormat("th-TH", { dateStyle: 
 export function ReplayCard({ onDelete, replay }: { replay: ShelvedReplay; onDelete: () => void }) {
   const { config, createdAt, id, opened, summary, title } = replay;
   const [asking, setAsking] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
+  // The button that had the focus is gone, so it goes to the answer that deletes nothing.
+  useEffect(() => {
+    if (asking) keep.current?.focus();
+  }, [asking]);
   const map = game.maps.find((candidate) => candidate.id === config.mapId)?.nameTh ?? config.mapId;
   const mode = opened.ok ? MODES.find((candidate) => candidate.id === opened.setup.mode)!.label : `${config.fighters.length} ตัว`;
   // One saved by another build may name a fighter that is gone, and so is its sticker.
@@ -75,7 +80,7 @@ export function ReplayCard({ onDelete, replay }: { replay: ShelvedReplay; onDele
               <button type="button" className={BUTTON_FINAL} onClick={onDelete}>
                 ลบถาวร
               </button>
-              <button type="button" autoFocus className={BUTTON_PLAIN} onClick={() => setAsking(false)}>
+              <button ref={keep} type="button" className={BUTTON_PLAIN} onClick={() => setAsking(false)}>
                 ไม่ลบ
               </button>
             </div>

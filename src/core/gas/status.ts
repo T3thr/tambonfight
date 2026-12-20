@@ -76,7 +76,7 @@ function addInstance(unit: Unit, fresh: ActiveStatus): void {
   const same = unit.statuses.filter((status) => status.def.id === fresh.def.id);
   if (same.length >= fresh.def.maxStacks) {
     const left = (status: ActiveStatus) => status.ticksLeft ?? Infinity;
-    const ending = same.reduce((first, status) => (left(status) < left(first) ? status : first));
+    const ending = same.reduce((first, status) => (left(status) < left(first) ? status : first), same[0]!);
     unit.statuses = unit.statuses.filter((status) => status !== ending);
   }
   unit.statuses.push(fresh);

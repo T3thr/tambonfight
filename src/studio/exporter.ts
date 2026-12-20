@@ -209,7 +209,10 @@ async function record({ renderer, report, signal, sound, timeline }: Job, mimeTy
     recorder.ondataavailable = ({ data }) => chunks.push(data);
     const finished = new Promise<void>((resolve, reject) => {
       recorder.onstop = () => resolve();
-      recorder.onerror = (event) => reject((event as Event & { error?: unknown }).error ?? new Error("The recording failed"));
+      recorder.onerror = (event) => {
+        const { error } = event as Event & { error?: unknown };
+        reject(error instanceof Error ? error : new Error("The recording failed"));
+      };
     });
     // It may fail while the loop below is still drawing. The await after the loop is what reports it.
     finished.catch(() => {});

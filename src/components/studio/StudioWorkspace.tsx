@@ -103,7 +103,7 @@ function TabList() {
   };
 
   return (
-    <div ref={list} role="tablist" aria-label="ขั้นตอนทำคลิป" className="relative -mb-[3px] grid grid-cols-3 gap-1 sm:gap-2" onKeyDown={onKeyDown}>
+    <div ref={list} role="tablist" tabIndex={-1} aria-label="ขั้นตอนทำคลิป" className="relative -mb-[3px] grid grid-cols-3 gap-1 sm:gap-2" onKeyDown={onKeyDown}>
       {TABS.map(({ id, label }, i) => {
         const open = id === tab;
         return (
