@@ -5,7 +5,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.12.0 || >=24.0.0"
+    "node": "^22.13.0 || >=24.0.0"
   },
   "scripts": {
     "dev": "next dev",
@@ -16,7 +16,8 @@
     "validate:maps": "tsx scripts/validate-maps.ts",
     "validate:data": "tsx scripts/validate-data.ts",
     "balance": "tsx scripts/balance-runner.ts",
-    "stickers": "tsx scripts/generate-placeholder-stickers.ts"
+    "stickers": "tsx scripts/generate-placeholder-stickers.ts",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@fontsource/kanit": "^5.3.1",
@@ -34,10 +35,14 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "eslint-plugin-unicorn": "^81.0.2",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^4.1.12"
   },
   "overrides": {
