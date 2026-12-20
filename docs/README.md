@@ -1,6 +1,6 @@
 # TambonFight (ตำบลไฟต์) — Specification Index
 
-> **Status:** Milestone 1 Complete · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3-A (Arena, Stickers, HUD) In Review · M3-B Next  
+> **Status:** Milestone 1 Complete · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3 (Arena, Stickers, HUD, Intro, Cut-ins, Sound) Done (`v0.3.0-m3`) · M4 (Studio, MP4 Export) Next  
 > **Directory:** `tambonfight/`  
 > **Repository:** `https://github.com/T3thr/tambonfight`  
 > **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  
@@ -45,5 +45,5 @@
 - **M2 — GAS Battle Engine & 8-Fighter Roster:** `src/core/gas` (Tags, Status 4-policy, CC DR, Summon Governance, Dual Ruleset), `src/data/roster/*.json`, `src/data/maps/*.json`, data validator (`npm run validate:data`), headless balance runner (`npm run balance`).
 - **M3 — PixiJS v8 Sticker Arena & 90s Intro:** WebGL2 arena + procedural bouncy PNG sticker rig (placeholder cartoon art ok until final AI art pack) + DOM/Canvas2D Thai text overlay + 0.0–1.8s Arcade Grid Roulette + VS Slam.
   - **M3-A:** presentation events, sticker contract and placeholders, `src/render/`, Thai HUD, `/arena` test bench.
-  - **M3-B:** Arcade Grid Roulette, VS Slam, Web Audio SFX.
+  - **M3-B:** Arcade Grid Roulette, VS Slam, meme cut-ins, procedural Web Audio SFX, WCAG contrast check.
 - **M4 — TikTok Studio & Mediabunny Exporter:** 3-Tab Studio, Safe-Zone overlay, SeedScout (highlight-aware), frame-exact `1080×1920 @ 60fps` Mediabunny exporter with monotonic A/V sync + `MediaRecorder` fallback.

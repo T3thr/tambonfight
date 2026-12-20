@@ -18,3 +18,6 @@ export function lineupOf(config: MatchConfig, roster: readonly RosterEntry[]): L
     return { entityId: i + 1, teamId, fighter };
   });
 }
+
+/** Cards and banners have room for the nickname only: "น้องทอง (เจ้าสระ)" becomes "น้องทอง". */
+export const shortName = (nameTh: string) => nameTh.split(" (")[0]!;

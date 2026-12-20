@@ -42,7 +42,7 @@ function Clock({ ringIn, secondsLeft }: Pick<HudState, "ringIn" | "secondsLeft">
   return (
     <div className="w-[132px] border-3 border-ink bg-ink text-center text-paper shadow-hard" role="timer" aria-label={`เหลือเวลา ${secondsLeft} วินาที`}>
       <p className="text-[64px] leading-[84px] font-black tabular-nums">{secondsLeft}</p>
-      <p className={`py-[3px] text-[19px] leading-[28px] font-bold tabular-nums ${closing ? "bg-vermilion text-white" : "bg-paper text-ink"}`}>
+      <p className={`py-[3px] text-[19px] leading-[28px] font-bold tabular-nums text-ink ${closing ? "bg-warning" : "bg-paper"}`}>
         {closing ? "วงบีบแล้ว" : `วงบีบใน ${ringIn}`}
       </p>
     </div>
@@ -116,7 +116,7 @@ function HpBar({ color, density, flipped, hp, label, maxHp }: { hp: number; maxH
   const share = hp / maxHp;
   return (
     <div
-      className="relative border-3 border-ink bg-putty"
+      className="relative border-3 border-ink bg-ink"
       style={{ height: density.hp }}
       role="meter"
       aria-label={`พลังชีวิต ${label}`}
@@ -125,7 +125,7 @@ function HpBar({ color, density, flipped, hp, label, maxHp }: { hp: number; maxH
       aria-valuenow={Math.max(0, hp)}
     >
       {/* What was just lost drains a moment later. */}
-      <div className="absolute inset-0 bg-ink/45 transition-transform delay-200 duration-500 ease-snap" style={fill(share, flipped)} />
+      <div className="absolute inset-0 bg-paper/45 transition-transform delay-200 duration-500 ease-snap" style={fill(share, flipped)} />
       <div className="absolute inset-0 transition-transform duration-100 ease-snap" style={{ ...fill(share, flipped), background: color }} />
       <span
         className={`absolute inset-y-0 flex items-center font-black text-white tabular-nums [paint-order:stroke] [-webkit-text-stroke:5px_var(--color-ink)] ${flipped ? "left-[8px]" : "right-[8px]"}`}
@@ -140,7 +140,7 @@ function HpBar({ color, density, flipped, hp, label, maxHp }: { hp: number; maxH
 function ChargeBar({ charge, flipped, height, label }: { charge: number; height: number; flipped: boolean; label: string }) {
   return (
     <div
-      className="relative border-2 border-ink bg-putty"
+      className="relative border-2 border-ink bg-ink"
       style={{ height }}
       role="meter"
       aria-label={`เกจสกิล ${label}`}
@@ -158,7 +158,7 @@ function Pips({ count, height, label, max, size }: { label: string; count: numbe
     <span className="flex shrink-0 items-center gap-[3px] font-bold whitespace-nowrap" style={{ fontSize: size, height }} aria-label={`${label} ${count} จาก ${max}`}>
       <span className="mr-[3px]">{label}</span>
       {Array.from({ length: max }, (_, i) => (
-        <span key={i} className={`rotate-45 border-2 border-ink ${i < count ? "bg-marigold" : "bg-putty"}`} style={{ width: size * 0.62, height: size * 0.62, marginInline: size * 0.1 }} />
+        <span key={i} className={`rotate-45 border-2 border-ink ${i < count ? "bg-marigold" : "bg-ink"}`} style={{ width: size * 0.62, height: size * 0.62, marginInline: size * 0.1 }} />
       ))}
     </span>
   );

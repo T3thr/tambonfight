@@ -1,6 +1,6 @@
 {
   "name": "tambonfight",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "TambonFight (ตำบลไฟต์): deterministic NvN physics auto-battler built for vertical clips.",
   "private": true,
   "type": "module",

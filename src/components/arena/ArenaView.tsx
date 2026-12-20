@@ -2,6 +2,8 @@
 
 import { Application } from "pixi.js";
 import { useEffect, useRef, useState } from "react";
+import { SfxPlayer } from "../../audio/player";
+import { cuesOf, introCues } from "../../audio/score";
 import { TICK_SECONDS } from "../../core/sim/constants";
 import { createMatch, stepMatch } from "../../core/sim/match";
 import { ArenaScene } from "../../render/arena-scene";
@@ -9,8 +11,11 @@ import { paintCallouts } from "../../render/callouts";
 import { STAGE } from "../../render/layout";
 import { mountPixi } from "../../render/pixi-app";
 import { hitstop, Playback } from "../../render/playback";
-import { loadStickers } from "../../render/stickers";
+import { loadPictures, loadStickers } from "../../render/stickers";
 import { COLORS } from "../../render/theme";
+import { CutIns, paintCutIn } from "../../studio/cut-ins";
+import { INTRO, introPictures, introTimeline } from "../../studio/intro";
+import { paintIntro } from "../../studio/intro-painter";
 import { Hud } from "./Hud";
 import { hudSnapshot, type HudState } from "./hud-snapshot";
 import type { ArenaMatch } from "./match-setup";
@@ -21,6 +26,9 @@ interface ArenaControls {
   speed: number;
   /** Goes up by one for every single tick asked for while paused. */
   steps: number;
+  /** Open the match with the arcade intro. Read when a match starts; switched off, it skips an intro that is showing. */
+  intro: boolean;
+  sound: boolean;
 }
 
 interface ArenaViewProps {
@@ -32,13 +40,15 @@ interface ArenaViewProps {
 
 /** The HUD changes a dozen times a second. CSS fills the gaps, and React stays out of the frame loop. */
 const HUD_INTERVAL_MS = 80;
+/** As in Playback: a tab that was in the background must not jump ahead. */
+const LONGEST_FRAME = 0.1;
 
 const pixelRatio = () => Math.min(2, window.devicePixelRatio);
 
 /** Canvas text falls back to a system font without a word if Kanit is not there yet. */
 const loadFonts = () => Promise.all([700, 900].map((weight) => document.fonts.load(`${weight} 40px Kanit`, "โป้ง! x2 0")));
 
-/** One match: the PixiJS arena, the Canvas 2D text over it and the HUD over both. */
+/** One match: the intro, then the PixiJS arena with the Canvas 2D text over it and the HUD over both. */
 export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -48,10 +58,24 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
   const [scale, setScale] = useState(0);
   const [hud, setHud] = useState<HudState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inIntro, setInIntro] = useState(false);
+  // Opens no AudioContext until the first click or key press.
+  const [player] = useState(() => new SfxPlayer());
 
   useEffect(() => {
     latest.current = controls;
-  }, [controls]);
+    player.setMuted(!controls.sound);
+  }, [controls, player]);
+
+  useEffect(() => {
+    const unlock = () => player.unlock();
+    const gestures = ["pointerdown", "pointerup", "keydown"] as const;
+    for (const type of gestures) window.addEventListener(type, unlock);
+    return () => {
+      for (const type of gestures) window.removeEventListener(type, unlock);
+      player.close();
+    };
+  }, [player]);
 
   // Declared before the effect that owns the application, so that on unmount the loop stops before it is destroyed.
   useEffect(() => {
@@ -64,56 +88,97 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
 
     const start = async () => {
       setError(null);
-      const ids = [...new Set(match.lineup.map(({ fighter }) => fighter.id))];
-      const [stickers] = await Promise.all([Promise.all(ids.map(async (id) => [id, await loadStickers(id)] as const)), loadFonts()]);
+      const calm = calmQuery.matches;
+      const state = createMatch(match.config, match.content);
+      const { lineup } = match;
+      const timeline = latest.current.intro
+        ? introTimeline({ seed: match.config.seed, lineup, roster: match.content.roster, registry: state.registry }, calm)
+        : null;
+      const ids = [...new Set(lineup.map(({ fighter }) => fighter.id))];
+      const [stickers, pictures] = await Promise.all([
+        Promise.all(ids.map(async (id) => [id, await loadStickers(id)] as const)),
+        loadPictures([...(timeline ? introPictures(timeline) : []), ...ids.map((id) => [id, "skill"] as const)]),
+        loadFonts(),
+      ]);
       if (cancelled) return;
 
-      const state = createMatch(match.config, match.content);
-      const current = new ArenaScene(state, match.lineup, new Map(stickers));
+      const current = new ArenaScene(state, lineup, new Map(stickers));
+      const cutIns = new CutIns();
       const playback = new Playback();
       scene = current;
       app.stage.addChild(current.root);
-      setHud(hudSnapshot(state, match.lineup));
+      // Drawn once under the intro, so that the first frame of the fight is not the one that sets up the GPU.
+      current.draw({ state, alpha: 1, seconds: 0, calm });
+      app.render();
+      setHud(hudSnapshot(state, lineup));
+      setInIntro(timeline !== null);
+      player.hush();
 
+      const isFighter = (entityId: number) => lineup.some((entry) => entry.entityId === entityId);
       const tick = () => {
         stepMatch(state);
         current.observe(state);
+        cutIns.observe(state, lineup);
+        // Heard when the tick is shown: after a hitstop, not at tick / 60.
+        player.play(cuesOf(state.events, state.registry.abilities, isFighter));
         return hitstop(state.events);
       };
+      const introSounds = timeline ? introCues(timeline) : [];
+      let introAt = timeline ? 0 : INTRO.end;
+      let heard = -Infinity;
       let last = performance.now();
       let hudDue = 0;
       let handled = latest.current.steps;
+      let wasPlaying = latest.current.playing;
       let alpha = 1;
 
       const draw = (now: number) => {
         request = requestAnimationFrame(draw);
         const seconds = Math.max(0, now - last) / 1000;
         last = now;
-        const { playing, speed, steps } = latest.current;
-        let elapsed = 0;
-        if (playing) {
-          playback.speed = speed;
-          alpha = playback.advance(seconds, tick);
-          elapsed = Math.min(0.1, seconds) * speed;
-        } else if (handled < steps) {
-          for (; handled < steps; handled++) tick();
-          alpha = 1;
-          elapsed = TICK_SECONDS;
-        }
+        const { intro, playing, speed, steps } = latest.current;
+        const stepped = steps - handled;
         handled = steps;
-
+        if (wasPlaying && !playing) player.hush();
+        wasPlaying = playing;
         const calm = calmQuery.matches;
-        current.draw({ state, alpha, seconds: elapsed, calm });
         const { height, width } = context.canvas;
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, width, height);
         context.scale(width / STAGE.width, height / STAGE.height);
-        paintCallouts(context, current.callouts.live, current.view, calm);
+
+        let elapsed = 0;
+        if (introAt < INTRO.end) {
+          introAt = !intro ? INTRO.end : introAt + (playing ? Math.min(LONGEST_FRAME, seconds) * speed : stepped * TICK_SECONDS);
+          // An intro switched off is skipped in silence, not with every tick it had left at once.
+          if (intro) player.play(introSounds.filter(({ at }) => at > heard && at <= introAt));
+          heard = introAt;
+          // A sum of sixtieths can fall a hair short of the end.
+          if (introAt < INTRO.end - 1e-9) {
+            paintIntro(context, timeline!, introAt, pictures);
+            return;
+          }
+          introAt = INTRO.end;
+          setInIntro(false);
+        } else if (playing) {
+          playback.speed = speed;
+          alpha = playback.advance(seconds, tick);
+          elapsed = Math.min(LONGEST_FRAME, seconds) * speed;
+        } else if (stepped > 0) {
+          for (let i = 0; i < stepped; i++) tick();
+          alpha = 1;
+          elapsed = TICK_SECONDS;
+        }
+
+        cutIns.advance(elapsed);
+        current.draw({ state, alpha, seconds: elapsed, calm });
+        paintCallouts(context, current.callouts.live, current.view, calm, 1 - cutIns.focus);
+        if (cutIns.live) paintCutIn(context, cutIns.live, pictures, calm);
         app.render();
 
         if (elapsed > 0 && now >= hudDue) {
           hudDue = now + HUD_INTERVAL_MS;
-          setHud(hudSnapshot(state, match.lineup));
+          setHud(hudSnapshot(state, lineup));
         }
       };
       request = requestAnimationFrame(draw);
@@ -126,8 +191,9 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       cancelled = true;
       cancelAnimationFrame(request);
       scene?.destroy();
+      player.hush();
     };
-  }, [app, match]);
+  }, [app, match, player]);
 
   useEffect(() => {
     const unmount = mountPixi(
@@ -175,12 +241,15 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       <div ref={host} className="absolute inset-0" />
       <canvas ref={text} className="absolute inset-0 size-full" aria-hidden />
       <div className="absolute top-0 left-0 origin-top-left" style={{ width: STAGE.width, height: STAGE.height, transform: `scale(${scale})` }}>
-        {hud && scale > 0 && <Hud hud={hud} />}
         {hud && scale > 0 && (
-          <p className="absolute top-[1462px] left-[40px] w-[860px] truncate text-[30px] leading-[46px] text-paper/80">
-            {match.content.map.nameTh}
-            <span className="ml-[20px] tabular-nums text-paper/55">ซีด {match.config.seed}</span>
-          </p>
+          // Laid out under the intro, so that its portraits are ready the moment the fight starts.
+          <div className={inIntro ? "invisible" : undefined}>
+            <Hud hud={hud} />
+            <p className="absolute top-[1462px] left-[40px] w-[860px] truncate text-[30px] leading-[46px] text-paper/80">
+              {match.content.map.nameTh}
+              <span className="ml-[20px] tabular-nums text-paper/55">ซีด {match.config.seed}</span>
+            </p>
+          </div>
         )}
         {showSafeZones && <SafeZoneGuide />}
       </div>

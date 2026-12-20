@@ -78,7 +78,7 @@ tambonfight/
 ├── docs/                          # Canonical specs (this folder)
 ├── public/
 │   ├── sprites/fighters/<id>/     # PNG sticker sprites (idle, charge, hit, skill, win, ko), see asset-pipeline.md
-│   ├── audio/                     # SFX (gong, wheel tick, bonk, shotgun, UFO beam, KO)
+│   ├── audio/                     # Optional: v1 ships no files, all 23 SFX cues are synthesized in src/audio/ via BaseAudioContext
 │   └── maps/                      # Optional background decals
 ├── src/
 │   ├── app/                       # Next.js 16 static export routes (/, /arena, /studio, /replays)

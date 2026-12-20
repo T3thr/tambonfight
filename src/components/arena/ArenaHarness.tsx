@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { shortName } from "../../render/lineup";
 import { ArenaView } from "./ArenaView";
-import { shortName } from "./hud-snapshot";
 import { buildMatch, changeSetup, DEFAULT_SETUP, game, modeOf, MODES, type MatchSetup } from "./match-setup";
 
 const SPEEDS = [0.5, 1, 2];
@@ -15,10 +15,12 @@ export function ArenaHarness() {
   const [speed, setSpeed] = useState(1);
   const [steps, setSteps] = useState(0);
   const [showSafeZones, setShowSafeZones] = useState(false);
+  const [intro, setIntro] = useState(true);
+  const [sound, setSound] = useState(true);
 
   // A new round is a new match from the same setup.
   const match = useMemo(() => buildMatch(setup), [setup, round]);
-  const controls = useMemo(() => ({ playing, speed, steps }), [playing, speed, steps]);
+  const controls = useMemo(() => ({ playing, speed, steps, intro, sound }), [playing, speed, steps, intro, sound]);
 
   const change = (part: Partial<MatchSetup>) => setSetup((now) => changeSetup(now, part));
   const mode = modeOf(setup.mode);
@@ -45,10 +47,19 @@ export function ArenaHarness() {
             </button>
           </div>
           <Choice label="ความเร็ว" value={speed} options={SPEEDS.map((value) => ({ value, label: `${value}×` }))} onChange={setSpeed} />
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
-            <input type="checkbox" className="size-5 accent-ink focus-ring" checked={showSafeZones} onChange={(event) => setShowSafeZones(event.target.checked)} />
-            แสดงเส้นเซฟโซน TikTok
-          </label>
+          <div className="flex flex-col">
+            <Toggle
+              label="อินโทรอาเขต (1.8วิ)"
+              checked={intro}
+              onChange={(on) => {
+                setIntro(on);
+                // Switched on, the match starts over so that the intro can be seen at once.
+                if (on) setRound((count) => count + 1);
+              }}
+            />
+            <Toggle label="เสียง SFX" checked={sound} onChange={setSound} />
+            <Toggle label="แสดงเส้นเซฟโซน TikTok" checked={showSafeZones} onChange={setShowSafeZones} />
+          </div>
         </section>
 
         <div className="curb -mx-5 h-3" />
@@ -115,6 +126,15 @@ export function ArenaHarness() {
 
 const BUTTON = "min-h-11 cursor-pointer border-2 border-ink px-3 font-bold whitespace-nowrap text-ink transition-colors focus-ring disabled:cursor-not-allowed";
 const LABEL = "text-sm font-bold text-pencil";
+
+function Toggle({ checked, label, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
+      <input type="checkbox" className="size-5 accent-ink focus-ring" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  );
+}
 
 interface ChoiceProps<T extends string | number> {
   label: string;

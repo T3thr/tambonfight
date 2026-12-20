@@ -128,8 +128,9 @@ const numberSize = (amount: number, isFighter: boolean) => (isFighter ? Math.min
 
 /* ─── Canvas 2D ────────────────────────────────────────────── */
 
-/** Paint in logical stage pixels: scale the context beforehand. */
-export function paintCallouts(context: CanvasRenderingContext2D, callouts: readonly Callout[], view: WorldView, calm: boolean): void {
+/** Paint in logical stage pixels: scale the context beforehand. `presence` below 1 fades them out of the way of a cut-in. */
+export function paintCallouts(context: CanvasRenderingContext2D, callouts: readonly Callout[], view: WorldView, calm: boolean, presence = 1): void {
+  if (presence <= 0) return;
   context.textAlign = "center";
   context.textBaseline = "alphabetic";
   context.lineJoin = "round";
@@ -156,7 +157,7 @@ export function paintCallouts(context: CanvasRenderingContext2D, callouts: reado
     }
 
     context.save();
-    context.globalAlpha = t < 0.75 ? 1 : (1 - t) / 0.25;
+    context.globalAlpha = presence * (t < 0.75 ? 1 : (1 - t) / 0.25);
     context.translate(spot.x, spot.y);
     if (kind === "shout" && !calm) context.rotate(-0.12);
     context.scale(pop, pop);

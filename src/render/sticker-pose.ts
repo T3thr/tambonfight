@@ -5,6 +5,16 @@ import type { SimulationEvent } from "../core/sim/types";
 export const STICKER_STATES = ["idle", "charge", "hit", "skill", "win", "ko"] as const;
 export type StickerState = (typeof STICKER_STATES)[number];
 
+/** The character's contact point on its canvas (docs/asset-pipeline.md §2). */
+export const PIVOT = { x: 0.5, y: 440 / 512 };
+
+/** One sticker as Canvas 2D takes it: the art, and its outline filled in white to go behind it. */
+export interface Picture {
+  art: CanvasImageSource;
+  rim: CanvasImageSource;
+}
+export type Pictures = (fighterId: string, state: StickerState) => Picture;
+
 const HIT_TICKS = 14;
 const SKILL_TICKS = 34;
 /** A fighter in a scuffle is hit all the time. Its move still gets this long on screen. */

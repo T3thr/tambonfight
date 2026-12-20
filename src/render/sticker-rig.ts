@@ -4,8 +4,8 @@ import type { Vec2 } from "../core/math/vec2";
 import type { AbilityDef } from "../core/schema/gas";
 import type { Body, MatchState, SimulationEvent } from "../core/sim/types";
 import { dashes, ellipsePoints } from "./shapes";
-import { nextMoment, stickerState, type Moment, type StickerState } from "./sticker-pose";
-import { PIVOT, type StickerSet } from "./stickers";
+import { nextMoment, PIVOT, stickerState, type Moment, type StickerState } from "./sticker-pose";
+import type { StickerSet } from "./stickers";
 import { COLORS } from "./theme";
 
 /** Everything about the frame being drawn that is not in the match state. */

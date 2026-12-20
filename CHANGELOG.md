@@ -6,7 +6,9 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
-`ENGINE_VERSION` stays `"1.2.0"`, and every golden digest is the same: the new events are not part of the checksum.
+## [0.3.0-m3] - 2026-12-20
+
+`ENGINE_VERSION = "1.2.0"`, unchanged. Old seeds play out the same, and every golden digest is the same: the new events are not part of the checksum.
 
 ### Added
 
@@ -15,10 +17,20 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 - `src/render/`: PixiJS v8 arena with a sticker rig, map layers, hazard telegraphs, ability effects, camera shake and hitstop. It only reads the match state.
 - Thai HUD, combo text, winner banner and a TikTok safe-zone guide, as DOM and Canvas 2D over the stage.
 - `/arena`: a test bench for any seeded launch match, with pause, single step and three speeds.
+- The 90s arcade intro in `src/studio/`, 1.8 s before every match: a light runs round all eight portraits like a fruit machine and slows into the picks, then a diagonal VS card slams down with stickers, nicknames and three badges each. The seed decides the run, every move lands on a whole frame, and the painter draws any moment from its time alone, ready for the M4 exporter.
+- Badges read from the data: species, home turf, and what each fighter does to the other side.
+- Meme cut-ins: a comic strip with the move's Thai name for a cinematic telegraph, such as the Golden Dome UFO, and `ล้างบัฟ!` for a purge. Other arena text makes way while one shows.
+- `src/audio/`: every sound built from tones and noise, with no audio files. Each takes a `BaseAudioContext` and a start time, so the M4 exporter can render the soundtrack offline from the same calls. A tick plays each sound once at most, and a limiter keeps an eight-fighter brawl from clipping.
+- A hazard's warning stage sounds a horn, as docs/05 §1 asks.
+- `/arena` switches for the intro and for sound. Reduced motion lights the picks at once and drops the shake and the wipes.
+- Tests for the intro, the cut-ins and the sounds, a WCAG 2.1 contrast check of every color pair, and a server render of `/arena`.
 
 ### Changed
 
 - Tests may take 15 seconds each, for slow CI runners.
+- HP, charge and stack meters sit on an ink track, and the clock turns hazard yellow when the ring closes. The putty track and the white-on-vermilion clock were below WCAG contrast.
+- The focus ring adds an ink ring inside the marigold one, which alone was too faint on paper.
+- `<html>` and `<body>` ignore attributes that browser extensions add before hydration. Nothing else does.
 
 ## [0.2.0-m2] - 2026-12-20
 

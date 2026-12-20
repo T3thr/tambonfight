@@ -1,7 +1,7 @@
 import { hasTag } from "../../core/gas/tags";
 import { TICKS_PER_SECOND } from "../../core/sim/constants";
 import type { MatchResult, MatchState } from "../../core/sim/types";
-import type { LineupEntry } from "../../render/lineup";
+import { shortName, type LineupEntry } from "../../render/lineup";
 
 export interface FighterStatus {
   entityId: number;
@@ -26,9 +26,6 @@ export interface HudState {
   ringIn: number;
   result: MatchResult | null;
 }
-
-/** Cards have room for the nickname only: "น้องทอง (เจ้าสระ)" becomes "น้องทอง". */
-export const shortName = (nameTh: string) => nameTh.split(" (")[0]!;
 
 const secondsUntil = (tick: number, now: number) => Math.max(0, Math.ceil((tick - now) / TICKS_PER_SECOND));
 
