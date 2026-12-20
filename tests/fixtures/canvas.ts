@@ -191,7 +191,9 @@ export class RecordingContext {
   private run(text: string, x: number, y: number): Polygon {
     const { width } = this.measureText(text);
     const left = this.textAlign === "center" ? x - width / 2 : this.textAlign === "right" || this.textAlign === "end" ? x - width : x;
-    return this.quad(left, y - this.size * 1.15, width, this.size * 1.6);
+    // Only Thai stacks marks above the letters. Digits and Latin end at 0.76 of the size.
+    const above = this.size * (/^[\x20-\x7e]*$/.test(text) ? 0.8 : 1.15);
+    return this.quad(left, y - above, width, above + this.size * 0.45);
   }
   fillText(text: string, x: number, y: number): void {
     this.mark("text", [this.run(text, x, y)], 0, text);

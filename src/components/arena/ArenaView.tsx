@@ -8,6 +8,7 @@ import { TICK_SECONDS } from "../../core/sim/constants";
 import { createMatch, stepMatch } from "../../core/sim/match";
 import { ArenaScene } from "../../render/arena-scene";
 import { paintCallouts } from "../../render/callouts";
+import { loadFonts } from "../../render/fonts";
 import { STAGE } from "../../render/layout";
 import { mountPixi } from "../../render/pixi-app";
 import { hitstop, Playback } from "../../render/playback";
@@ -44,9 +45,6 @@ const HUD_INTERVAL_MS = 80;
 const LONGEST_FRAME = 0.1;
 
 const pixelRatio = () => Math.min(2, window.devicePixelRatio);
-
-/** Canvas text falls back to a system font without a word if Kanit is not there yet. */
-const loadFonts = () => Promise.all([700, 900].map((weight) => document.fonts.load(`${weight} 40px Kanit`, "โป้ง! x2 0")));
 
 /** One match: the intro, then the PixiJS arena with the Canvas 2D text over it and the HUD over both. */
 export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {

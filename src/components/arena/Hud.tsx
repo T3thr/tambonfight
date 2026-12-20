@@ -1,15 +1,6 @@
 import type { CSSProperties } from "react";
 import { teamColor } from "../../render/theme";
-import type { FighterStatus, HudState } from "./hud-snapshot";
-
-/** Sizes in logical stage pixels. The cards get 268 of them in height, however many rows there are. */
-const DENSITIES = [
-  { card: 186, gap: 0, portrait: 150, art: 1.28, name: 34, hp: 36, hpText: 28, charge: 14, chip: 19, chipRows: 2, below: true },
-  { card: 129, gap: 10, portrait: 108, art: 1.28, name: 28, hp: 26, hpText: 22, charge: 11, chip: 18, chipRows: 1, below: true },
-  { card: 84, gap: 8, portrait: 78, art: 1.1, name: 24, hp: 22, hpText: 19, charge: 9, chip: 16, chipRows: 1, below: false },
-  { card: 61, gap: 8, portrait: 58, art: 1.1, name: 19, hp: 18, hpText: 16, charge: 8, chip: 14, chipRows: 1, below: false },
-] as const;
-type Density = (typeof DENSITIES)[number];
+import { densityOf, verdictOf, type Density, type FighterStatus, type HudState } from "./hud-snapshot";
 
 const sprite = (fighterId: string, state: string) => `/sprites/fighters/${fighterId}/${state}.png`;
 
@@ -17,7 +8,7 @@ const sprite = (fighterId: string, state: string) => `/sprites/fighters/${fighte
 export function Hud({ hud }: { hud: HudState }) {
   const { fighters, result, ringIn, secondsLeft } = hud;
   const side = (parity: number) => fighters.filter((_, i) => i % 2 === parity);
-  const density = DENSITIES[Math.ceil(fighters.length / 2) - 1]!;
+  const density = densityOf(fighters.length);
   const column = (list: FighterStatus[], flipped: boolean) => (
     <div className="flex w-[418px] flex-col" style={{ gap: density.gap }}>
       {list.map((fighter) => (
@@ -164,14 +155,12 @@ function Pips({ count, height, label, max, size }: { label: string; count: numbe
   );
 }
 
-const TEAM_NAMES = ["ทีมแดง", "ทีมน้ำเงิน"];
-
 /** Above the like button, over the far end of the arena. It waits for the last hit to land before it comes in. */
-function Banner({ hud: { fighters, result, solo } }: { hud: HudState }) {
-  if (!result) return null;
-  const winners = fighters.filter(({ teamId }) => teamId === result.winnerTeamId);
-  const winner = winners.length === 0 ? "เสมอ" : `${solo ? winners[0]!.name : TEAM_NAMES[result.winnerTeamId!]}ชนะ`;
-  const color = winners.length === 0 ? "var(--color-paper)" : teamColor(result.winnerTeamId!);
+function Banner({ hud }: { hud: HudState }) {
+  const verdict = verdictOf(hud);
+  if (!verdict) return null;
+  const { reason, title, winners } = verdict;
+  const color = winners.length === 0 ? "var(--color-paper)" : teamColor(winners[0]!.teamId);
   return (
     <div className="absolute top-[560px] left-[40px] w-[1000px] -rotate-3 animate-banner" role="status">
       <div className="relative flex h-[232px] items-center border-5 border-ink shadow-hard halftone" style={{ backgroundColor: color }}>
@@ -182,9 +171,9 @@ function Banner({ hud: { fighters, result, solo } }: { hud: HudState }) {
         </div>
         <div className="min-w-0 flex-1 px-[28px]">
           <p className="inline-block border-3 border-ink bg-ink px-[16px] text-[34px] leading-[50px] font-bold text-paper">
-            {result.reason === "time_limit" ? "หมดเวลา" : "น็อก!"}
+            {reason}
           </p>
-          <p className={`${solo ? "text-[84px]" : "text-[66px]"} leading-[120px] font-black whitespace-nowrap text-white [paint-order:stroke] [-webkit-text-stroke:14px_var(--color-ink)]`}>{winner}</p>
+          <p className={`${hud.solo ? "text-[84px]" : "text-[66px]"} leading-[120px] font-black whitespace-nowrap text-white [paint-order:stroke] [-webkit-text-stroke:14px_var(--color-ink)]`}>{title}</p>
         </div>
       </div>
     </div>

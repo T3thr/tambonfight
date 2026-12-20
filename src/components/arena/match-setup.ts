@@ -1,3 +1,4 @@
+import type { Vec2 } from "../../core/math/vec2";
 import type { MatchConfig } from "../../core/schema/match";
 import type { MatchContent } from "../../core/sim/match";
 import { loadGameContent } from "../../data/index";
@@ -24,6 +25,8 @@ export interface MatchSetup {
   seed: string;
   /** A roster id for each of the 8 slots. A smaller mode uses the first few. Even slots are the left side. */
   picks: string[];
+  /** Opening aim of a slot, from the aim arrows. A slot without one draws its aim from the seed. */
+  launches?: Partial<Record<number, Vec2>>;
 }
 
 export const DEFAULT_SETUP: MatchSetup = {
@@ -49,15 +52,22 @@ export interface ArenaMatch {
   lineup: LineupEntry[];
 }
 
-export function buildMatch({ mapId, mode, picks, rulesetId, seed }: MatchSetup): ArenaMatch {
-  const map = game.maps.find(({ id }) => id === mapId);
-  const ruleset = game.rulesets.find(({ id }) => id === rulesetId);
-  if (!map || !ruleset) throw new Error(`Unknown map ${mapId} or ruleset ${rulesetId}`);
+export const buildMatch = (setup: MatchSetup): ArenaMatch => matchOf(configOf(setup));
+
+export function configOf({ launches = {}, mapId, mode, picks, rulesetId, seed }: MatchSetup): MatchConfig {
   const fighters = picks.slice(0, modeOf(mode).fighters).map((fighterId, slot) => ({
     fighterId,
     teamId: mode === "royale" ? slot : slot % 2,
     spawnSlot: slot,
+    ...(launches[slot] ? { launch: launches[slot] } : {}),
   }));
-  const config = { seed, rulesetId, mapId, fighters };
+  return { seed, rulesetId, mapId, fighters };
+}
+
+/** A config with the shipped data it names: from the setup above, a challenge link or a saved replay. Throws on an unknown id. */
+export function matchOf(config: MatchConfig): ArenaMatch {
+  const map = game.maps.find(({ id }) => id === config.mapId);
+  const ruleset = game.rulesets.find(({ id }) => id === config.rulesetId);
+  if (!map || !ruleset) throw new Error(`Unknown map ${config.mapId} or ruleset ${config.rulesetId}`);
   return { config, content: { ...game, map, ruleset }, lineup: lineupOf(config, game.roster) };
 }

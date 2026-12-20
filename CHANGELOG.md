@@ -6,6 +6,24 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
+M4-A, the studio's engine room. It has no page yet: the 3-tab studio comes in M4-B. `ENGINE_VERSION = "1.2.0"`, unchanged, and so is every golden digest.
+
+### Added
+
+- SeedScout in `src/studio/seed-scout.ts`: plays seeds without drawing them, scores each match from 0 to 100 and filters by five highlights, all read from events and hit points. It runs in a Web Worker with progress and cancelling, or on the main thread where there is no worker.
+- Challenge links: a whole match, aims included, as URL-safe text. A link from another engine version or with other balance data is refused with a reason in Thai. Saved replays pass the same check.
+- MP4 export at 1080 × 1920 and 60 fps with WebCodecs and Mediabunny. Every frame is drawn and stamped with its own time, and the soundtrack is rendered offline from the same timeline, hitstops included.
+- A live `MediaRecorder` fallback for browsers without an H.264 or a sound encoder. Its WebM files are rewritten with a duration and an index, without encoding them again.
+- The HUD as a Canvas 2D painter for exports, with a hook headline for the first 3 seconds of the fight and a watermark. The safe-zone guide is never part of a clip.
+- Export file names from ids. A Thai seed leaves a checksum in the name, so no two seeds share one.
+- Saved replays in IndexedDB (Dexie 4) and the studio's shared state (Zustand 5).
+- `launches` in the match setup, for the aim arrows.
+
+### Changed
+
+- The DOM HUD and the painted one share their sizes and the winner's wording in `hud-snapshot.ts`.
+- `tsconfig.json` leaves out `out/`, where the bundler puts a copy of the worker's source that does not compile on its own.
+
 ## [0.3.0-m3] - 2026-12-20
 
 `ENGINE_VERSION = "1.2.0"`, unchanged. Old seeds play out the same, and every golden digest is the same: the new events are not part of the checksum.

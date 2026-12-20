@@ -60,3 +60,28 @@ export function hudSnapshot(state: MatchState, lineup: readonly LineupEntry[]): 
     result: result && { ...result },
   };
 }
+
+/* ─── Shared by the DOM HUD and the painted one ────────────── */
+
+/** Sizes in logical stage pixels. The cards get 268 of them in height, however many rows there are. */
+const DENSITIES = [
+  { card: 186, gap: 0, portrait: 150, art: 1.28, name: 34, hp: 36, hpText: 28, charge: 14, chip: 19, chipRows: 2, below: true },
+  { card: 129, gap: 10, portrait: 108, art: 1.28, name: 28, hp: 26, hpText: 22, charge: 11, chip: 18, chipRows: 1, below: true },
+  { card: 84, gap: 8, portrait: 78, art: 1.1, name: 24, hp: 22, hpText: 19, charge: 9, chip: 16, chipRows: 1, below: false },
+  { card: 61, gap: 8, portrait: 58, art: 1.1, name: 19, hp: 18, hpText: 16, charge: 8, chip: 14, chipRows: 1, below: false },
+] as const;
+export type Density = (typeof DENSITIES)[number];
+
+export const densityOf = (fighters: number): Density => DENSITIES[Math.ceil(fighters / 2) - 1]!;
+
+const TEAM_NAMES = ["ทีมแดง", "ทีมน้ำเงิน"];
+
+/** What the banner says once the match is over. No winners is a draw. */
+export function verdictOf({ fighters, result, solo }: HudState) {
+  if (!result) return null;
+  const winners = fighters.filter(({ teamId }) => teamId === result.winnerTeamId);
+  // A challenge link may number its teams as it likes.
+  const team = (teamId: number) => TEAM_NAMES[teamId] ?? `ทีม ${teamId + 1} `;
+  const title = winners.length === 0 ? "เสมอ" : `${solo ? winners[0]!.name : team(winners[0]!.teamId)}ชนะ`;
+  return { reason: result.reason === "time_limit" ? "หมดเวลา" : "น็อก!", title, winners };
+}

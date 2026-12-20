@@ -9,7 +9,8 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
 | **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Done (`v0.2.0-m2`) |
 | **M3** | PixiJS arena, sticker fighters, arcade intro, sound | Done (`v0.3.0-m3`) |
-| **M4** | Clip studio and MP4 export | Next |
+| **M4-A** | Seed scout, challenge links, MP4 export, saved replays (no page yet) | Built, not released |
+| **M4-B** | The 3-tab clip studio | Next |
 
 `/arena` is a test bench: pick a mode, map, ruleset, seed and fighters, then play, pause or step through the match. It opens with the 1.8 s arcade intro, and sound starts after the first click or key press. Both have switches. The fighter art is a placeholder.
 
