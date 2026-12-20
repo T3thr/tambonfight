@@ -6,7 +6,7 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
-M4-A, the studio's engine room. It has no page yet: the 3-tab studio comes in M4-B. `ENGINE_VERSION = "1.2.0"`, unchanged, and so is every golden digest.
+M4: the clip studio. M4-A is its engine room and M4-B the pages on top. `ENGINE_VERSION = "1.2.0"`, unchanged, and so is every golden digest.
 
 ### Added
 
@@ -18,9 +18,20 @@ M4-A, the studio's engine room. It has no page yet: the 3-tab studio comes in M4
 - Export file names from ids. A Thai seed leaves a checksum in the name, so no two seeds share one.
 - Saved replays in IndexedDB (Dexie 4) and the studio's shared state (Zustand 5).
 - `launches` in the match setup, for the aim arrows.
+- `/studio`, a live 9:16 preview beside three tabs:
+  - Match: mode, a sticker draft with team colors, team bonuses read from the synergy data, map, ruleset, seed, an opening aim for each slot and a button that copies a challenge link.
+  - Direct: play, pause, single step, speed and replay; switches for the intro, sound, safe-zone guide, HUD, combo text and cut-ins; the hook headline and the watermark.
+  - Export: SeedScout with its five highlights, the clip export with progress and cancel, and saving a replay.
+- `/studio?c=…` opens a challenge link and `/studio?replay=…` a saved replay. What cannot be played here is refused with a reason in Thai. The address goes back to `/studio` with the first change.
+- `/replays`: the matches saved in this browser, whether each still plays out the same, and buttons to open, share or delete it.
+- A search ends when the matchup changes, when an export starts and when the page is left. An export holds the preview, which then draws nothing.
+- Tests for the studio's helpers and its scouting runs, and a server render of `/`, `/studio` and `/replays` with every browser global set to throw. The content-id scan covers `src/components/studio/`.
 
 ### Changed
 
+- `ArenaView` takes `director` and `paused`. It paints the line under the arena, the hook headline and the watermark with the exporter's own painter, so `/arena` now shows that line in bold, as a clip does.
+- The home page leads to the studio, with links to the replays and the arena bench.
+- `/arena` and the studio share their buttons, switches and choices in `src/components/ui/controls.tsx`.
 - The DOM HUD and the painted one share their sizes and the winner's wording in `hud-snapshot.ts`.
 - `tsconfig.json` leaves out `out/`, where the bundler puts a copy of the worker's source that does not compile on its own.
 

@@ -75,13 +75,13 @@ export type Density = (typeof DENSITIES)[number];
 export const densityOf = (fighters: number): Density => DENSITIES[Math.ceil(fighters / 2) - 1]!;
 
 const TEAM_NAMES = ["ทีมแดง", "ทีมน้ำเงิน"];
+/** A challenge link may number its teams as it likes. */
+export const teamName = (teamId: number) => TEAM_NAMES[teamId] ?? `ทีม ${teamId + 1} `;
 
 /** What the banner says once the match is over. No winners is a draw. */
 export function verdictOf({ fighters, result, solo }: HudState) {
   if (!result) return null;
   const winners = fighters.filter(({ teamId }) => teamId === result.winnerTeamId);
-  // A challenge link may number its teams as it likes.
-  const team = (teamId: number) => TEAM_NAMES[teamId] ?? `ทีม ${teamId + 1} `;
-  const title = winners.length === 0 ? "เสมอ" : `${solo ? winners[0]!.name : team(winners[0]!.teamId)}ชนะ`;
+  const title = winners.length === 0 ? "เสมอ" : `${solo ? winners[0]!.name : teamName(winners[0]!.teamId)}ชนะ`;
   return { reason: result.reason === "time_limit" ? "หมดเวลา" : "น็อก!", title, winners };
 }

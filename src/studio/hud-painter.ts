@@ -1,9 +1,11 @@
 import { densityOf, verdictOf, type Density, type FighterStatus, type HudState } from "../components/arena/hud-snapshot";
+import type { ArenaMatch } from "../components/arena/match-setup";
 import { SAFE, STAGE } from "../render/layout";
 import type { LineupEntry } from "../render/lineup";
 import type { Pictures, StickerState } from "../render/sticker-pose";
 import { COLORS, teamColor } from "../render/theme";
 import { box, easeOut, halftone, letter, panel, trace } from "./comic";
+import type { DirectorOptions } from "./director";
 
 /**
  * The HUD as an exported clip shows it: Hud.tsx in Canvas 2D, in logical stage pixels. Both read the same sizes and
@@ -19,6 +21,17 @@ export interface Captions {
   hookHeadline?: string;
   watermark?: string;
 }
+
+/** How long the hook headline stays once the fight has started. After that the arena needs the room. */
+const HOOK_SECONDS = 3;
+
+/** The words around the arena `seconds` into the fight. The live preview and the exporter both ask here, so they agree. */
+export const captionsOf = ({ config, content }: ArenaMatch, { hookHeadline, watermark }: Pick<DirectorOptions, "hookHeadline" | "watermark">, seconds: number): Captions => ({
+  mapName: content.map.nameTh,
+  seed: config.seed,
+  watermark: watermark.trim(),
+  hookHeadline: seconds < HOOK_SECONDS ? hookHeadline.trim() : "",
+});
 
 export interface HudOptions extends Captions {
   /** Seconds since the match ended, for the banner's entrance. Left out: the banner has settled. */

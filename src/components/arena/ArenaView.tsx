@@ -15,6 +15,8 @@ import { hitstop, Playback } from "../../render/playback";
 import { loadPictures, loadStickers } from "../../render/stickers";
 import { COLORS } from "../../render/theme";
 import { CutIns, paintCutIn } from "../../studio/cut-ins";
+import { DEFAULT_DIRECTOR, type DirectorOptions } from "../../studio/director";
+import { captionsOf, paintCaptions } from "../../studio/hud-painter";
 import { INTRO, introPictures, introTimeline } from "../../studio/intro";
 import { paintIntro } from "../../studio/intro-painter";
 import { Hud } from "./Hud";
@@ -36,8 +38,15 @@ interface ArenaViewProps {
   /** A new object starts a new match, even with the same seed. */
   match: ArenaMatch;
   controls: ArenaControls;
+  /** A guide over the preview. A clip never has it. */
   showSafeZones: boolean;
+  /** What the studio switches on and off, to show the match as a clip would. Left out, everything is on. */
+  director?: Partial<ArenaDirector>;
+  /** Holds the match whatever the controls say, and stops drawing, so that an export has the machine to itself. */
+  paused?: boolean;
 }
+
+type ArenaDirector = Pick<DirectorOptions, "showHud" | "showCallouts" | "showCutIns" | "hookHeadline" | "watermark">;
 
 /** The HUD changes a dozen times a second. CSS fills the gaps, and React stays out of the frame loop. */
 const HUD_INTERVAL_MS = 80;
@@ -47,11 +56,14 @@ const LONGEST_FRAME = 0.1;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio);
 
 /** One match: the intro, then the PixiJS arena with the Canvas 2D text over it and the HUD over both. */
-export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
+export function ArenaView({ controls, director, match, paused = false, showSafeZones }: ArenaViewProps) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLCanvasElement>(null);
-  const latest = useRef(controls);
+  const shown = { ...DEFAULT_DIRECTOR, ...director };
+  const latest = useRef({ controls, director: shown, paused });
+  /** The canvases have lost their picture, so even a held match has to be drawn again. */
+  const stale = useRef(true);
   const [app, setApp] = useState<Application | null>(null);
   const [scale, setScale] = useState(0);
   const [hud, setHud] = useState<HudState | null>(null);
@@ -61,9 +73,12 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
   const [player] = useState(() => new SfxPlayer());
 
   useEffect(() => {
-    latest.current = controls;
+    latest.current = { controls, director: { ...DEFAULT_DIRECTOR, ...director }, paused };
+  }, [controls, director, paused]);
+
+  useEffect(() => {
     player.setMuted(!controls.sound);
-  }, [controls, player]);
+  }, [controls.sound, player]);
 
   useEffect(() => {
     const unlock = () => player.unlock();
@@ -89,7 +104,7 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       const calm = calmQuery.matches;
       const state = createMatch(match.config, match.content);
       const { lineup } = match;
-      const timeline = latest.current.intro
+      const timeline = latest.current.controls.intro
         ? introTimeline({ seed: match.config.seed, lineup, roster: match.content.roster, registry: state.registry }, calm)
         : null;
       const ids = [...new Set(lineup.map(({ fighter }) => fighter.id))];
@@ -111,6 +126,7 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       setHud(hudSnapshot(state, lineup));
       setInIntro(timeline !== null);
       player.hush();
+      stale.current = true;
 
       const isFighter = (entityId: number) => lineup.some((entry) => entry.entityId === entityId);
       const tick = () => {
@@ -126,19 +142,25 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       let heard = -Infinity;
       let last = performance.now();
       let hudDue = 0;
-      let handled = latest.current.steps;
-      let wasPlaying = latest.current.playing;
+      let handled = latest.current.controls.steps;
+      let wasPlaying = false;
       let alpha = 1;
+      // Seconds of fight shown so far, hitstops included: the clock a clip runs on.
+      let fought = 0;
 
       const draw = (now: number) => {
         request = requestAnimationFrame(draw);
         const seconds = Math.max(0, now - last) / 1000;
         last = now;
-        const { intro, playing, speed, steps } = latest.current;
-        const stepped = steps - handled;
+        const { controls, director, paused } = latest.current;
+        const { intro, speed, steps } = controls;
+        const playing = controls.playing && !paused;
+        const stepped = paused ? 0 : steps - handled;
         handled = steps;
         if (wasPlaying && !playing) player.hush();
         wasPlaying = playing;
+        if (paused && !stale.current) return;
+        stale.current = false;
         const calm = calmQuery.matches;
         const { height, width } = context.canvas;
         context.setTransform(1, 0, 0, 1, 0, 0);
@@ -168,10 +190,14 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
           elapsed = TICK_SECONDS;
         }
 
+        // The same layers in the same order as ClipRenderer, with the HUD in the DOM on top.
+        fought += elapsed;
         cutIns.advance(elapsed);
         current.draw({ state, alpha, seconds: elapsed, calm });
-        paintCallouts(context, current.callouts.live, current.view, calm, 1 - cutIns.focus);
-        if (cutIns.live) paintCutIn(context, cutIns.live, pictures, calm);
+        const cutIn = director.showCutIns ? cutIns.live : null;
+        if (director.showCallouts) paintCallouts(context, current.callouts.live, current.view, calm, cutIn ? 1 - cutIns.focus : 1);
+        if (cutIn) paintCutIn(context, cutIn, pictures, calm);
+        paintCaptions(context, captionsOf(match, director, fought));
         app.render();
 
         if (elapsed > 0 && now >= hudDue) {
@@ -227,6 +253,7 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       app.stage.scale.set(width / STAGE.width);
       text.current!.width = Math.round(width * pixelRatio());
       text.current!.height = Math.round(height * pixelRatio());
+      stale.current = true;
       setScale(width / STAGE.width);
     };
     const observer = new ResizeObserver(fit);
@@ -239,14 +266,10 @@ export function ArenaView({ controls, match, showSafeZones }: ArenaViewProps) {
       <div ref={host} className="absolute inset-0" />
       <canvas ref={text} className="absolute inset-0 size-full" aria-hidden />
       <div className="absolute top-0 left-0 origin-top-left" style={{ width: STAGE.width, height: STAGE.height, transform: `scale(${scale})` }}>
-        {hud && scale > 0 && (
+        {hud && scale > 0 && shown.showHud && (
           // Laid out under the intro, so that its portraits are ready the moment the fight starts.
           <div className={inIntro ? "invisible" : undefined}>
             <Hud hud={hud} />
-            <p className="absolute top-[1462px] left-[40px] w-[860px] truncate text-[30px] leading-[46px] text-paper/80">
-              {match.content.map.nameTh}
-              <span className="ml-[20px] tabular-nums text-paper/55">ซีด {match.config.seed}</span>
-            </p>
           </div>
         )}
         {showSafeZones && <SafeZoneGuide />}

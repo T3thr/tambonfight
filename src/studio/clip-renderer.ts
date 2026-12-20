@@ -12,12 +12,9 @@ import { loadPictures, loadStickers } from "../render/stickers";
 import { COLORS } from "../render/theme";
 import { CutIns, paintCutIn } from "./cut-ins";
 import type { DirectorOptions } from "./director";
-import { HpTrail, hudPictures, paintCaptions, paintHud } from "./hud-painter";
+import { captionsOf, HpTrail, hudPictures, paintCaptions, paintHud } from "./hud-painter";
 import { introPictures, type IntroTimeline } from "./intro";
 import { paintIntro } from "./intro-painter";
-
-/** How long the hook headline stays once the fight has started. After that the arena needs the room. */
-const HOOK_SECONDS = 3;
 
 /**
  * Draws a clip frame by frame on one 1080 × 1920 canvas: the PixiJS arena, then everything that is Canvas 2D. It
@@ -102,12 +99,7 @@ export class ClipRenderer {
     if (director.showCallouts) paintCallouts(context, scene.callouts.live, scene.view, false, cutIn ? 1 - cutIns.focus : 1);
     if (cutIn) paintCutIn(context, cutIn, pictures, false);
 
-    const captions = {
-      mapName: match.content.map.nameTh,
-      seed: match.config.seed,
-      watermark: director.watermark.trim(),
-      hookHeadline: frame < timeline.matchFrame + HOOK_SECONDS * FPS ? director.hookHeadline.trim() : "",
-    };
+    const captions = captionsOf(match, director, (frame - timeline.matchFrame) / FPS);
     if (director.showHud) paintHud(context, hudSnapshot(state, match.lineup), pictures, { ...captions, trail: this.trail.shares, sinceEnd: (frame - timeline.tickFrames.at(-1)!) / FPS });
     else paintCaptions(context, captions);
   }

@@ -37,6 +37,9 @@ export const DEFAULT_SETUP: MatchSetup = {
   picks: ["temple_dog", "ufo_master", "alley_rider", "checkpoint_cop", "bouncy_hippo", "village_chief", "canal_monitor", "bandit_cat"],
 };
 
+/** Everyone for themselves in a royale. Anywhere else even slots are one team and odd ones the other. */
+export const teamOf = (mode: ModeId, slot: number) => (mode === "royale" ? slot : slot % 2);
+
 export const modeOf = (id: ModeId) => MODES.find((mode) => mode.id === id)!;
 
 /** Change a setup, moving to a map of the right size when the mode asks for one. */
@@ -57,11 +60,33 @@ export const buildMatch = (setup: MatchSetup): ArenaMatch => matchOf(configOf(se
 export function configOf({ launches = {}, mapId, mode, picks, rulesetId, seed }: MatchSetup): MatchConfig {
   const fighters = picks.slice(0, modeOf(mode).fighters).map((fighterId, slot) => ({
     fighterId,
-    teamId: mode === "royale" ? slot : slot % 2,
+    teamId: teamOf(mode, slot),
     spawnSlot: slot,
     ...(launches[slot] ? { launch: launches[slot] } : {}),
   }));
   return { seed, rulesetId, mapId, fighters };
+}
+
+/**
+ * The setup that makes exactly this config, from a challenge link or a saved replay. null where there is none: a
+ * config can have teams, spawn slots and maps in combinations that no mode here offers, and playing something close
+ * to it would play another match.
+ */
+export function configToSetup({ fighters, mapId, rulesetId, seed }: MatchConfig): MatchSetup | null {
+  const mode = MODES.find(
+    ({ fighters: size, id, maps }) =>
+      size === fighters.length && (maps as readonly string[]).includes(mapId) && fighters.every(({ spawnSlot, teamId }, slot) => spawnSlot === slot && teamId === teamOf(id, slot)),
+  );
+  if (!mode) return null;
+  return {
+    mode: mode.id,
+    mapId,
+    rulesetId,
+    seed,
+    // The slots that this mode leaves empty still need someone for when the mode changes.
+    picks: [...fighters.map(({ fighterId }) => fighterId), ...DEFAULT_SETUP.picks.slice(fighters.length)],
+    launches: Object.fromEntries(fighters.flatMap(({ launch }, slot) => (launch ? [[slot, launch]] : []))),
+  };
 }
 
 /** A config with the shipped data it names: from the setup above, a challenge link or a saved replay. Throws on an unknown id. */

@@ -9,10 +9,18 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
 | **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Done (`v0.2.0-m2`) |
 | **M3** | PixiJS arena, sticker fighters, arcade intro, sound | Done (`v0.3.0-m3`) |
-| **M4-A** | Seed scout, challenge links, MP4 export, saved replays (no page yet) | Built, not released |
-| **M4-B** | The 3-tab clip studio | Next |
+| **M4-A** | Seed scout, challenge links, MP4 export, replay storage | Built, not released |
+| **M4-B** | The 3-tab clip studio and the saved replays page | Built, awaiting the M4 audit |
 
-`/arena` is a test bench: pick a mode, map, ruleset, seed and fighters, then play, pause or step through the match. It opens with the 1.8 s arcade intro, and sound starts after the first click or key press. Both have switches. The fighter art is a placeholder.
+| Page | What it does |
+| :--- | :--- |
+| `/studio` | Draft a match, direct the clip, scout seeds for highlights and export 1080 × 1920 video |
+| `/replays` | Matches saved in this browser, to open again, share or delete |
+| `/arena` | Test bench: one match, with play, pause and single step |
+
+Sound starts after the first click or key press. The fighter art is a placeholder.
+
+Export writes MP4 through WebCodecs. Where the browser cannot, it records the clip live instead, and the tab has to stay in front.
 
 ## Quickstart
 
@@ -23,7 +31,7 @@ npm ci
 npm run dev
 ```
 
-Then open `http://localhost:3000/arena`.
+Then open `http://localhost:3000/studio`.
 
 ## Verify
 

@@ -226,12 +226,12 @@ describe("meme cut-ins", () => {
   });
 });
 
-it("never branches on the id of shipped content in the sound, render, studio or worker code", () => {
+it("never branches on the id of shipped content in the sound, render, studio, worker or studio UI code", () => {
   const ids = [game.abilities, game.maps, game.roster, game.rulesets, game.statuses, game.synergies, game.zoneEffects].flatMap((entries) => entries.map(({ id }) => id));
   const pattern = new RegExp(`["'\`](${ids.join("|")})["'\`]`);
-  const guilty = ["src/audio", "src/render", "src/studio", "src/workers"].flatMap((folder) =>
+  const guilty = ["src/audio", "src/render", "src/studio", "src/workers", "src/components/studio"].flatMap((folder) =>
     readdirSync(folder, { recursive: true, encoding: "utf8" })
-      .filter((name) => name.endsWith(".ts"))
+      .filter((name) => /\.tsx?$/.test(name))
       .filter((name) => pattern.test(readFileSync(join(folder, name), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")))
       .map((name) => `${folder}/${name}`),
   );

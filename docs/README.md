@@ -1,6 +1,6 @@
 # TambonFight (ตำบลไฟต์) — Specification Index
 
-> **Status:** Milestone 1 Complete · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3 (Arena, Stickers, HUD, Intro, Cut-ins, Sound) Done (`v0.3.0-m3`) · M4-A (SeedScout, Challenge Links, MP4 Export, Storage) Built · M4-B (Studio UI) Next  
+> **Status:** Milestone 1 Complete · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3 (Arena, Stickers, HUD, Intro, Cut-ins, Sound) Done (`v0.3.0-m3`) · M4-A (SeedScout, Challenge Links, MP4 Export, Storage) Built · M4-B (Studio & Replays UI) Built · Next: M4 audit, then the SonarQube pass, then `v1.0.0`  
 > **Directory:** `tambonfight/`  
 > **Repository:** `https://github.com/T3thr/tambonfight`  
 > **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  
@@ -48,4 +48,5 @@
   - **M3-B:** Arcade Grid Roulette, VS Slam, meme cut-ins, procedural Web Audio SFX, WCAG contrast check.
 - **M4 — TikTok Studio & Mediabunny Exporter:** 3-Tab Studio, Safe-Zone overlay, SeedScout (highlight-aware), frame-exact `1080×1920 @ 60fps` Mediabunny exporter with monotonic A/V sync + `MediaRecorder` fallback.
   - **M4-A (built):** SeedScout engine and worker, challenge link codec, Canvas 2D HUD painter, offline soundtrack, MP4 exporter with fallback, Dexie and Zustand stores.
-  - **M4-B (next):** the `/studio` and `/replays` pages on top of them.
+  - **M4-B (built):** the 3-tab `/studio` with a live preview that matches the export, `/replays`, and the home page leading to both.
+  - **Before `v1.0.0`:** the M4 audit, then a SonarQube pass.

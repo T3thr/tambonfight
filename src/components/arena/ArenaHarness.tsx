@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { shortName } from "../../render/lineup";
+import { BUTTON_MAIN, BUTTON_PLAIN, Choice, FIELD, LABEL, Toggle } from "../ui/controls";
 import { ArenaView } from "./ArenaView";
 import { buildMatch, changeSetup, DEFAULT_SETUP, game, modeOf, MODES, type MatchSetup } from "./match-setup";
 
 const SPEEDS = [0.5, 1, 2];
 
-/** A test bench for the arena: pick a seeded match, run it and look closely. The real studio comes in M4. */
+/** A test bench for the arena: pick a seeded match, run it and look closely. Clips are made in /studio. */
 export function ArenaHarness() {
   const [setup, setSetup] = useState(DEFAULT_SETUP);
   const [round, setRound] = useState(0);
@@ -36,13 +37,13 @@ export function ArenaHarness() {
       <div className="flex flex-col gap-6 border-3 border-ink bg-paper p-5 text-ink shadow-hard">
         <section aria-label="ควบคุมการเล่น" className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-2">
-            <button type="button" className={`${BUTTON} bg-marigold hover:bg-[#ffc04d]`} onClick={() => setPlaying((now) => !now)}>
+            <button type="button" className={BUTTON_MAIN} onClick={() => setPlaying((now) => !now)}>
               {playing ? "หยุด" : "เล่น"}
             </button>
-            <button type="button" className={`${BUTTON} bg-white hover:bg-putty disabled:text-pencil disabled:hover:bg-white`} disabled={playing} onClick={() => setSteps((count) => count + 1)}>
+            <button type="button" className={BUTTON_PLAIN} disabled={playing} onClick={() => setSteps((count) => count + 1)}>
               ทีละเฟรม
             </button>
-            <button type="button" className={`${BUTTON} bg-white hover:bg-putty`} onClick={() => setRound((count) => count + 1)}>
+            <button type="button" className={BUTTON_PLAIN} onClick={() => setRound((count) => count + 1)}>
               เริ่มใหม่
             </button>
           </div>
@@ -88,11 +89,11 @@ export function ArenaHarness() {
             </label>
             <div className="flex gap-2">
               {/* Uncontrolled: the match restarts when the seed is submitted, not on every letter. */}
-              <input key={setup.seed} id="seed" name="seed" defaultValue={setup.seed} maxLength={64} required autoComplete="off" className="min-h-11 min-w-0 flex-1 border-2 border-ink bg-white px-3 tabular-nums focus-ring" />
-              <button type="submit" className={`${BUTTON} bg-white hover:bg-putty`}>
+              <input key={setup.seed} id="seed" name="seed" defaultValue={setup.seed} maxLength={64} required autoComplete="off" className={`${FIELD} flex-1 tabular-nums`} />
+              <button type="submit" className={BUTTON_PLAIN}>
                 ใช้ซีดนี้
               </button>
-              <button type="button" className={`${BUTTON} bg-white hover:bg-putty`} onClick={() => change({ seed: Math.random().toString(36).slice(2, 8) })}>
+              <button type="button" className={BUTTON_PLAIN} onClick={() => change({ seed: Math.random().toString(36).slice(2, 8) })}>
                 สุ่ม
               </button>
             </div>
@@ -121,45 +122,5 @@ export function ArenaHarness() {
         </section>
       </div>
     </div>
-  );
-}
-
-const BUTTON = "min-h-11 cursor-pointer border-2 border-ink px-3 font-bold whitespace-nowrap text-ink transition-colors focus-ring disabled:cursor-not-allowed";
-const LABEL = "text-sm font-bold text-pencil";
-
-function Toggle({ checked, label, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
-      <input type="checkbox" className="size-5 accent-ink focus-ring" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      {label}
-    </label>
-  );
-}
-
-interface ChoiceProps<T extends string | number> {
-  label: string;
-  value: T;
-  options: { value: T; label: ReactNode }[];
-  onChange: (value: T) => void;
-  columns?: 1 | 2 | 3;
-}
-
-/** Radio buttons that look like one segmented control. */
-function Choice<T extends string | number>({ columns = 3, label, onChange, options, value }: ChoiceProps<T>) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className={LABEL}>{label}</legend>
-      <div className={`mt-2 grid gap-2 ${{ 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" }[columns]}`}>
-        {options.map((option) => (
-          <label
-            key={option.value}
-            className={`flex min-h-11 cursor-pointer items-center justify-center border-2 border-ink px-3 py-1 text-center font-bold transition-colors focus-ring ${option.value === value ? "bg-ink text-paper" : "bg-white hover:bg-putty"}`}
-          >
-            <input type="radio" name={label} className="sr-only" checked={option.value === value} onChange={() => onChange(option.value)} />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   );
 }
