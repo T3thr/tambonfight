@@ -42,6 +42,13 @@ function kindOf({ summon, tags }: Body, ownerTags: readonly string[] | null): Ki
   return hasTag(tags, "trait.protector") && !(ownerTags && hasTag(ownerTags, "trait.protector")) ? "guard" : "pack";
 }
 
+/** A pack is dimmed and a decoy washed out, so that the fighter stands out. */
+function artTint(kind: Kind): string {
+  if (kind === "pack") return "#7B8196";
+  if (kind === "decoy") return "#D5DCE6";
+  return COLORS.white;
+}
+
 /**
  * One fighter or summon: a still picture that squashes, leans, hops and flips. It reads its body after every
  * tick and never writes to it.
@@ -107,7 +114,7 @@ export class StickerRig {
     this.facing = this.facingTo;
 
     for (const part of [this.rim, this.art, this.flash]) part.anchor.set(PIVOT.x, PIVOT.y);
-    this.art.tint = this.kind === "pack" ? "#7B8196" : this.kind === "decoy" ? "#D5DCE6" : COLORS.white;
+    this.art.tint = artTint(this.kind);
     this.art.alpha = this.kind === "decoy" ? 0.6 : 1;
     this.rim.alpha = this.kind === "decoy" ? 0.45 : 1;
     this.flash.alpha = 0;
@@ -223,24 +230,20 @@ export class StickerRig {
 
   private animate(seconds: number, time: number, still: number, pose: StickerState, body: Body | null): void {
     const { sticker, unit } = this;
-    const moving = body && body.immobileTicks === 0 ? Math.min(1.6, this.speed / Math.max(0.1, body.stats.cruiseSpeed)) : 0;
+    const moving = body?.immobileTicks === 0 ? Math.min(1.6, this.speed / Math.max(0.1, body.stats.cruiseSpeed)) : 0;
 
     // A dead zone, or a fighter going straight up would flicker from side to side.
     if (Math.abs(this.heading.x) > 0.22) this.facingTo = this.heading.x < 0 ? -1 : 1;
     this.facing += (this.facingTo - this.facing) * Math.min(1, seconds * 22);
 
-    // Stiff and a little underdamped, stepped finely so that a slow frame cannot blow it up.
-    for (let left = seconds; left > 1e-9; left -= 1 / 120) {
-      const step = Math.min(left, 1 / 120);
-      this.squashSpeed += (-620 * this.squash - 22 * this.squashSpeed) * step;
-      this.squash += this.squashSpeed * step;
-    }
+    this.springSquash(seconds);
     const squash = Math.max(-0.24, Math.min(0.36, this.squash * 1.5)) * still;
 
     this.stride += seconds * (pose === "win" ? 1.5 : 2.1) * (pose === "win" ? 1 : moving);
     const beat = Math.abs(Math.sin(this.stride * Math.PI));
     const hop = beat * (pose === "win" ? 0.42 : 0.15) * still * (pose === "ko" ? 0 : 1);
-    const landing = pose === "ko" || pose === "charge" ? 0 : (1 - beat) ** 4 * 0.09 * Math.min(1, moving + (pose === "win" ? 1 : 0)) * still;
+    const cheer = pose === "win" ? 1 : 0;
+    const landing = pose === "ko" || pose === "charge" ? 0 : (1 - beat) ** 4 * 0.09 * Math.min(1, moving + cheer) * still;
 
     const leanTo = pose === "idle" || pose === "skill" ? this.heading.x * Math.min(0.2, 0.1 * moving) * still : 0;
     this.lean += (leanTo - this.lean) * Math.min(1, seconds * 12);
@@ -254,12 +257,25 @@ export class StickerRig {
     sticker.y = -(hop + toss) * unit;
     sticker.rotation = this.lean + tremble;
     sticker.scale.set(this.facing * grown * (1 + (squash + landing) * 0.8), grown * (1 - squash - landing));
+    this.fadeFlash(seconds);
+  }
 
+  /** Stiff and a little underdamped, stepped finely so that a slow frame cannot blow it up. */
+  private springSquash(seconds: number): void {
+    for (let left = seconds; left > 1e-9; left -= 1 / 120) {
+      const step = Math.min(left, 1 / 120);
+      this.squashSpeed += (-620 * this.squash - 22 * this.squashSpeed) * step;
+      this.squash += this.squashSpeed * step;
+    }
+  }
+
+  /** The hit flash dies down, and a knocked-out sticker fades once it has lain long enough. */
+  private fadeFlash(seconds: number): void {
     this.flashLeft = Math.max(0, this.flashLeft - seconds);
     const lit = this.flashLeft / FLASH_SECONDS;
     this.flash.alpha = lit * 0.9;
     this.rim.tint = lit > 0 ? COLORS.white : this.color;
-    this.rim.setSize(this.size * unit * (1 + lit * 0.09));
+    this.rim.setSize(this.size * this.unit * (1 + lit * 0.09));
     const fading = this.fallenFor === null || this.stays ? 0 : (this.fallenFor - LIE_SECONDS) / FADE_SECONDS;
     this.view.alpha = 1 - Math.min(1, Math.max(0, fading));
   }
@@ -298,27 +314,34 @@ export class StickerRig {
     over.clear();
     if (!body || this.fallenFor !== null) return;
     const top = -this.size * 0.78 * unit;
-    if (body.guard) {
-      const r = this.size * 0.42 * unit;
-      const middle = top * 0.46;
-      // Blinks when it is about to run out.
-      const fading = body.guard.ticksLeft < 40 && !calm && Math.floor(body.guard.ticksLeft / 5) % 2 === 0;
-      const turn = calm ? 0 : time * 70;
-      const ring = ellipsePoints(r, r, 40).map(({ x, y }) => ({ x, y: y + middle }));
-      over.alpha = fading ? 0.35 : 1;
-      over.circle(0, middle, r).fill({ color: COLORS.white, alpha: 0.14 });
-      dashes(over, ring, 44, 20, turn).stroke({ width: 14, color: COLORS.ink, cap: "round" });
-      dashes(over, ring, 44, 20, turn).stroke({ width: 7, color: COLORS.paper, cap: "round" });
-    } else over.alpha = 1;
-    if (stunned) {
-      for (let i = 0; i < 3; i++) {
-        const angle = (i / 3) * 2 * Math.PI + (calm ? 0 : time * 5);
-        over.star(Math.cos(angle) * radius * unit * 0.9, top + Math.sin(angle) * radius * unit * 0.28, 5, 15, 7);
-      }
-      over.fill(COLORS.marigold).stroke({ width: 5, color: COLORS.ink, join: "round" });
-    }
+    if (body.guard) this.drawGuard(body.guard.ticksLeft, top, time, calm);
+    else over.alpha = 1;
+    if (stunned) this.drawStun(top, time, calm);
     const rank = body.summon?.rank ?? 0;
     for (let i = 0; i < rank; i++) over.circle((i - (rank - 1) / 2) * 17, top - 6, 7);
     if (rank > 0) over.fill(COLORS.marigold).stroke({ width: 4, color: COLORS.ink });
+  }
+
+  private drawGuard(ticksLeft: number, top: number, time: number, calm: boolean): void {
+    const { over, unit } = this;
+    const r = this.size * 0.42 * unit;
+    const middle = top * 0.46;
+    // Blinks when it is about to run out.
+    const fading = ticksLeft < 40 && !calm && Math.floor(ticksLeft / 5) % 2 === 0;
+    const turn = calm ? 0 : time * 70;
+    const ring = ellipsePoints(r, r, 40).map(({ x, y }) => ({ x, y: y + middle }));
+    over.alpha = fading ? 0.35 : 1;
+    over.circle(0, middle, r).fill({ color: COLORS.white, alpha: 0.14 });
+    dashes(over, ring, 44, 20, turn).stroke({ width: 14, color: COLORS.ink, cap: "round" });
+    dashes(over, ring, 44, 20, turn).stroke({ width: 7, color: COLORS.paper, cap: "round" });
+  }
+
+  private drawStun(top: number, time: number, calm: boolean): void {
+    const { over, radius, unit } = this;
+    for (let i = 0; i < 3; i++) {
+      const angle = (i / 3) * 2 * Math.PI + (calm ? 0 : time * 5);
+      over.star(Math.cos(angle) * radius * unit * 0.9, top + Math.sin(angle) * radius * unit * 0.28, 5, 15, 7);
+    }
+    over.fill(COLORS.marigold).stroke({ width: 5, color: COLORS.ink, join: "round" });
   }
 }

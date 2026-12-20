@@ -137,7 +137,8 @@ export class Effects {
     const bends = zigzag ? 6 : 1;
     const points = Array.from({ length: bends + 1 }, (_, i) => {
       const share = i / bends;
-      const off = zigzag && share > 0 && share < 1 ? (i % 2 ? 1 : -1) * this.random(8, 18) : 0;
+      const sign = i % 2 ? 1 : -1;
+      const off = zigzag && share > 0 && share < 1 ? sign * this.random(8, 18) : 0;
       return { x: end.x * share + side.x * off, y: end.y * share + side.y * off };
     });
     const trace = () => {
@@ -173,19 +174,9 @@ export class Effects {
       case "WALL_BOUNCE":
         if (event.speed > 4.5) this.smoke(event.at, 2, 26);
         break;
-      case "ABILITY_CAST": {
-        const ability = state.registry.abilities.find(({ id }) => id === event.abilityId);
-        const caster = state.bodies.find(({ entityId }) => entityId === event.entityId);
-        if (!ability || !caster) break;
-        const { delivery } = ability;
-        if (delivery.kind === "burst") this.sweep(event.at, event.aim, delivery.radius, delivery.arcDegrees, COLORS.marigold);
-        if (delivery.kind === "dash") this.smoke(event.at, 5, 48);
-        if (delivery.kind === "projectiles") {
-          const muzzle = { x: event.at.x + event.aim.x * caster.stats.radius, y: event.at.y + event.aim.y * caster.stats.radius };
-          this.flash(delivery.spreadDegrees >= 360 ? event.at : muzzle, delivery.spreadDegrees >= 360 ? 120 : 58);
-        }
+      case "ABILITY_CAST":
+        this.onCast(event, state);
         break;
-      }
       case "PROJECTILE_SPAWN":
         this.shots.set(event.projectileId, this.air.addChild(drawShot(event, this.unit)));
         break;
@@ -195,26 +186,12 @@ export class Effects {
       case "PROJECTILE_BLOCKED":
         this.sparks(event.at, 3, 52, COLORS.paper, Math.atan2(event.normal.y, event.normal.x));
         break;
-      case "FIELD_SPAWN": {
-        const field = state.fields.find(({ entityId }) => entityId === event.fieldId);
-        if (!field) break;
-        const view = this.ground.addChild(drawField(field, this.unit));
-        const runner = event.kind === "trail" && state.bodies.find(({ entityId }) => entityId === field.cast.casterId);
-        if (runner) view.rotation = Math.atan2(runner.heading.y, runner.heading.x);
-        this.fields.set(event.fieldId, { view, age: 0 });
+      case "FIELD_SPAWN":
+        this.onFieldSpawn(event, state);
         break;
-      }
-      case "FIELD_EXPIRE": {
-        const field = this.fields.get(event.fieldId);
-        if (!field) break;
-        this.fields.delete(event.fieldId);
-        const { view } = field;
-        this.add(this.ground, view, event.at, 0.22, (t) => {
-          view.alpha = 1 - t;
-          view.scale.set(1 - 0.3 * t);
-        });
+      case "FIELD_EXPIRE":
+        this.onFieldExpire(event);
         break;
-      }
       case "BLINK":
         this.line(event.from, event.to, COLORS.paper, 0.6, false);
         this.smoke(event.from, 8, 70);
@@ -241,22 +218,61 @@ export class Effects {
         if (at) this.sparks(at, 10, 96, COLORS.splash);
         break;
       }
-      case "KO": {
-        const isFighter = rigs.get(event.entityId)?.isFighter;
-        this.flash(event.at, isFighter ? 130 : 56, isFighter ? COLORS.vermilion : COLORS.marigold, isFighter ? 0.36 : 0.2);
-        this.smoke(event.at, isFighter ? 9 : 4, isFighter ? 100 : 40);
+      case "KO":
+        this.onKo(event, rigs.get(event.entityId)?.isFighter);
         break;
-      }
       case "MATCH_END":
-        // The kernel stops with them in mid-air.
-        for (const view of this.shots.values()) view.destroy();
-        this.shots.clear();
+        this.dropShots();
         break;
       case "PROP_SHATTER":
         this.flash(event.at, 60, COLORS.paper, 0.18);
         this.shards(event.at);
         break;
     }
+  }
+
+  private onCast(event: Extract<SimulationEvent, { type: "ABILITY_CAST" }>, state: MatchState): void {
+    const ability = state.registry.abilities.find(({ id }) => id === event.abilityId);
+    const caster = state.bodies.find(({ entityId }) => entityId === event.entityId);
+    if (!ability || !caster) return;
+    const { delivery } = ability;
+    if (delivery.kind === "burst") this.sweep(event.at, event.aim, delivery.radius, delivery.arcDegrees, COLORS.marigold);
+    if (delivery.kind === "dash") this.smoke(event.at, 5, 48);
+    if (delivery.kind === "projectiles") {
+      const muzzle = { x: event.at.x + event.aim.x * caster.stats.radius, y: event.at.y + event.aim.y * caster.stats.radius };
+      this.flash(delivery.spreadDegrees >= 360 ? event.at : muzzle, delivery.spreadDegrees >= 360 ? 120 : 58);
+    }
+  }
+
+  private onFieldSpawn(event: Extract<SimulationEvent, { type: "FIELD_SPAWN" }>, state: MatchState): void {
+    const field = state.fields.find(({ entityId }) => entityId === event.fieldId);
+    if (!field) return;
+    const view = this.ground.addChild(drawField(field, this.unit));
+    const runner = event.kind === "trail" && state.bodies.find(({ entityId }) => entityId === field.cast.casterId);
+    if (runner) view.rotation = Math.atan2(runner.heading.y, runner.heading.x);
+    this.fields.set(event.fieldId, { view, age: 0 });
+  }
+
+  private onFieldExpire(event: Extract<SimulationEvent, { type: "FIELD_EXPIRE" }>): void {
+    const field = this.fields.get(event.fieldId);
+    if (!field) return;
+    this.fields.delete(event.fieldId);
+    const { view } = field;
+    this.add(this.ground, view, event.at, 0.22, (t) => {
+      view.alpha = 1 - t;
+      view.scale.set(1 - 0.3 * t);
+    });
+  }
+
+  private onKo(event: Extract<SimulationEvent, { type: "KO" }>, isFighter: boolean | undefined): void {
+    this.flash(event.at, isFighter ? 130 : 56, isFighter ? COLORS.vermilion : COLORS.marigold, isFighter ? 0.36 : 0.2);
+    this.smoke(event.at, isFighter ? 9 : 4, isFighter ? 100 : 40);
+  }
+
+  /** The kernel stops with them in mid-air. */
+  private dropShots(): void {
+    for (const view of this.shots.values()) view.destroy();
+    this.shots.clear();
   }
 
   /* ─── Every frame ────────────────────────────────────────── */

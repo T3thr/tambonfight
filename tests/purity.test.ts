@@ -33,7 +33,7 @@ it("touches no clock, browser, process or locale", () => {
     "window document navigator localStorage sessionStorage indexedDB fetch",
     "globalThis process crypto Intl localeCompare toLocale\\w+",
   ];
-  expect(uses(new RegExp(`\\b(${ambient.join(" ").replaceAll(" ", "|")})\\b`, "g"))).toEqual([]);
+  expect(uses(new RegExp(String.raw`\b(${ambient.join(" ").replaceAll(" ", "|")})\b`, "g"))).toEqual([]);
 });
 
 it("never names a fighter", () => {

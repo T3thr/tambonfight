@@ -104,9 +104,51 @@ export function cutInBounds({ kind, upper }: Pick<CutIn, "kind" | "upper">) {
   return { strip, portrait, top: slot.bottom - STICKER_REACH.up * portrait * 1.06 - 8 };
 }
 
+/** Wiped open from the portrait's side and wiped away the same way, always inside the strip's own room. */
+function clipWipe(context: CanvasRenderingContext2D, { h, w, x, y }: { h: number; w: number; x: number; y: number }, left: boolean, reveal: number): void {
+  const room = w + LEAN;
+  const shown = room * reveal;
+  const from = left ? x : x + w - shown;
+  trace(context, [
+    { x: from, y: y - 400 },
+    { x: from + shown, y: y - 400 },
+    { x: from + shown, y: y + h },
+    { x: from, y: y + h },
+  ]);
+  context.clip();
+}
+
+/** The free stretch of the strip beside the portrait, from the portrait's side to the far one, and the strip's top and height. */
+interface TextRoom {
+  from: number;
+  to: number;
+  y: number;
+  h: number;
+}
+
+function paintMoveText(context: CanvasRenderingContext2D, { left, name, title }: CutIn, { from: textLeft, h, to: textRight, y }: TextRoom): void {
+  const textWidth = textRight - textLeft;
+  context.font = "700 34px Kanit";
+  const chipW = context.measureText(name).width + 28;
+  panel(context, box(left ? textLeft : textRight - chipW, y + 22, chipW, 50), COLORS.ink, 0);
+  letter(context, name, left ? textLeft + 14 : textRight - 14, y + 58, { size: 34, weight: 700, color: COLORS.paper, align: left ? "left" : "right" });
+  letter(context, title, left ? textLeft : textRight, y + h - 40, { size: 76, color: COLORS.ink, align: left ? "left" : "right", maxWidth: textWidth });
+}
+
+function paintPurgeText(context: CanvasRenderingContext2D, { count, left, title }: CutIn, { from: textLeft, h, to: textRight, y }: TextRoom): void {
+  const textWidth = textRight - textLeft;
+  const shout = letter(context, title, left ? textLeft : textRight, y + h - 48, { size: 84, color: COLORS.ink, align: left ? "left" : "right", maxWidth: textWidth - 130 });
+  if (count <= 1) return;
+  context.font = `900 ${shout}px Kanit`;
+  const shoutW = context.measureText(title).width;
+  const badgeX = left ? textLeft + shoutW + 20 : textRight - shoutW - 20 - 104;
+  panel(context, box(badgeX, y + 28, 104, 88), COLORS.ink, 0);
+  letter(context, `×${count}`, badgeX + 52, y + 96, { size: 60, color: COLORS.marigold, align: "center" });
+}
+
 /** Paint in logical stage pixels: scale the context beforehand. */
 export function paintCutIn(context: CanvasRenderingContext2D, cutIn: CutIn, pictures: Pictures, calm: boolean): void {
-  const { age, count, fighterId, kind, left, life, name, teamId, title } = cutIn;
+  const { age, fighterId, kind, left, life, teamId } = cutIn;
   const { portrait, strip } = cutInBounds(cutIn);
   const { h, w, x, y } = strip;
   const opening = easeOut(age / WIPE);
@@ -114,20 +156,7 @@ export function paintCutIn(context: CanvasRenderingContext2D, cutIn: CutIn, pict
 
   context.save();
   if (calm) context.globalAlpha = Math.min(1, age / FADE, closing);
-  else {
-    // Wiped open from the portrait's side and wiped away the same way, always inside the strip's own room.
-    const reveal = Math.min(opening, closing);
-    const room = w + LEAN;
-    const shown = room * reveal;
-    const from = left ? x : x + w - shown;
-    trace(context, [
-      { x: from, y: y - 400 },
-      { x: from + shown, y: y - 400 },
-      { x: from + shown, y: y + h },
-      { x: from, y: y + h },
-    ]);
-    context.clip();
-  }
+  else clipWipe(context, strip, left, Math.min(opening, closing));
 
   const band = box(x, y, w - 10, h - 10, LEAN);
   panel(context, band, kind === "move" ? COLORS.marigold : COLORS.splash, 6, 10);
@@ -140,24 +169,8 @@ export function paintCutIn(context: CanvasRenderingContext2D, cutIn: CutIn, pict
   const pop = calm ? 1 : 1 + 0.06 * (1 - easeOut((age - 0.04) / 0.12));
   sticker(context, pictures(fighterId, "skill"), { x: blockX + (block + LEAN) / 2, y: y + h - 10, size: portrait, flipped: !left, scale: pop });
 
-  const textLeft = left ? blockX + block + LEAN + 28 : x + LEAN + 28;
-  const textRight = left ? x + w - 10 - LEAN - 28 : blockX - 28;
-  const textWidth = textRight - textLeft;
-  if (kind === "move") {
-    context.font = "700 34px Kanit";
-    const chipW = context.measureText(name).width + 28;
-    panel(context, box(left ? textLeft : textRight - chipW, y + 22, chipW, 50), COLORS.ink, 0);
-    letter(context, name, left ? textLeft + 14 : textRight - 14, y + 58, { size: 34, weight: 700, color: COLORS.paper, align: left ? "left" : "right" });
-    letter(context, title, left ? textLeft : textRight, y + h - 40, { size: 76, color: COLORS.ink, align: left ? "left" : "right", maxWidth: textWidth });
-  } else {
-    const shout = letter(context, title, left ? textLeft : textRight, y + h - 48, { size: 84, color: COLORS.ink, align: left ? "left" : "right", maxWidth: textWidth - 130 });
-    if (count > 1) {
-      context.font = `900 ${shout}px Kanit`;
-      const shoutW = context.measureText(title).width;
-      const badgeX = left ? textLeft + shoutW + 20 : textRight - shoutW - 20 - 104;
-      panel(context, box(badgeX, y + 28, 104, 88), COLORS.ink, 0);
-      letter(context, `×${count}`, badgeX + 52, y + 96, { size: 60, color: COLORS.marigold, align: "center" });
-    }
-  }
+  const room: TextRoom = { from: left ? blockX + block + LEAN + 28 : x + LEAN + 28, to: left ? x + w - 10 - LEAN - 28 : blockX - 28, y, h };
+  if (kind === "move") paintMoveText(context, cutIn, room);
+  else paintPurgeText(context, cutIn, room);
   context.restore();
 }

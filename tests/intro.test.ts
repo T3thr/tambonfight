@@ -113,7 +113,10 @@ describe("the intro timeline", () => {
     const wanted = new Set(introPictures(timeline).map(([id, state]) => `${id}/${state}`));
     const asked = new Set<string>();
     for (let frame = 0; frame < 108; frame++) {
-      paintIntro(new RecordingContext().asContext, timeline, frame / 60, (id, state) => (asked.add(`${id}/${state}`), pictures(id, state)));
+      paintIntro(new RecordingContext().asContext, timeline, frame / 60, (id, state) => {
+        asked.add(`${id}/${state}`);
+        return pictures(id, state);
+      });
     }
     expect(asked).toEqual(wanted);
   });
@@ -207,21 +210,22 @@ describe("meme cut-ins", () => {
 
   it("stay inside the safe area, open, held and closing, in both slots and from both sides", () => {
     const base: CutIn = { kind: "move", fighterId: "ufo_master", teamId: 1, name: "ท่านจานบิน", title: "จานบินโดมทองยิงลำแสง", count: 0, upper: true, left: true, age: 0, life: 1 };
-    for (const kind of ["move", "purge"] as const) {
-      for (const upper of [true, false]) {
-        for (const left of [true, false]) {
-          for (const calm of [false, true]) {
-            for (let age = 0; age < 1; age += 0.02) {
-              const context = new RecordingContext();
-              paintCutIn(context.asContext, { ...base, kind, upper, left, age, count: kind === "purge" ? 3 : 0, title: kind === "purge" ? "ล้างบัฟ!" : base.title }, pictures, calm);
-              expect(context.depth).toBe(0);
-              for (const mark of context.marks) expect(inSafeArea(mark, SAFE), `${kind} ${upper} ${left} ${age}: ${where(mark)}`).toBe(true);
-              // Under the fighter cards, which end at 406.
-              for (const { top } of context.marks) expect(top).toBeGreaterThanOrEqual(406);
-            }
-          }
-        }
-      }
+    const cases = (["move", "purge"] as const).flatMap((kind) =>
+      [true, false].flatMap((upper) => [true, false].flatMap((left) => [false, true].map((calm) => ({ kind, upper, left, calm })))),
+    );
+    const expectInside = (cutIn: CutIn, calm: boolean) => {
+      const context = new RecordingContext();
+      paintCutIn(context.asContext, cutIn, pictures, calm);
+      expect(context.depth).toBe(0);
+      const { age, kind, left, upper } = cutIn;
+      for (const mark of context.marks) expect(inSafeArea(mark, SAFE), `${kind} ${upper} ${left} ${age}: ${where(mark)}`).toBe(true);
+      // Under the fighter cards, which end at 406.
+      for (const { top } of context.marks) expect(top).toBeGreaterThanOrEqual(406);
+    };
+    for (const { kind, upper, left, calm } of cases) {
+      const count = kind === "purge" ? 3 : 0;
+      const title = kind === "purge" ? "ล้างบัฟ!" : base.title;
+      for (let age = 0; age < 1; age += 0.02) expectInside({ ...base, kind, upper, left, age, count, title }, calm);
     }
   });
 });

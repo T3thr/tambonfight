@@ -44,7 +44,7 @@ describe("hunt instinct", () => {
     expect(restless.y).toBeLessThan(-0.05);
     expect(eager.y).toBeLessThan(restless.y - 0.05);
     // At full strength: 40% reflection, 60% straight at the enemy.
-    const reach = Math.sqrt(9.5 ** 2 + 6 ** 2);
+    const reach = Math.hypot(9.5, 6);
     const [x, y] = [-0.4 - (0.6 * 9.5) / reach, (-0.6 * 6) / reach];
     expect(eager.y / eager.x).toBeCloseTo(y / x, 2);
   });

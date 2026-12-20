@@ -57,7 +57,10 @@ export async function probeExportSupport(sound = true): Promise<ExportSupport> {
     if (videoCodec && (audio || !sound)) return { mode: "webcodecs", mimeType: "video/mp4", videoCodec, audioCodec: audio?.name ?? null };
   }
   if (typeof MediaRecorder !== "undefined") {
-    const types = RECORDINGS.map(({ audio, container, video }) => `${container};codecs=${sound ? `${video},${audio}` : video}`);
+    const types = RECORDINGS.map(({ audio, container, video }) => {
+      const codecs = sound ? `${video},${audio}` : video;
+      return `${container};codecs=${codecs}`;
+    });
     const mimeType = types.find((type) => MediaRecorder.isTypeSupported(type));
     if (mimeType) return { mode: "mediarecorder", mimeType };
   }
@@ -264,7 +267,14 @@ async function playLive(renderer: ClipRenderer, { frames }: ClipTimeline, record
       await new Promise<void>((resolve) => {
         const next = requestAnimationFrame(() => resolve());
         // No more frames come once the tab is hidden, so an abort has to end the wait itself.
-        stop.signal.addEventListener("abort", () => (cancelAnimationFrame(next), resolve()), { once: true });
+        stop.signal.addEventListener(
+          "abort",
+          () => {
+            cancelAnimationFrame(next);
+            resolve();
+          },
+          { once: true },
+        );
       });
     }
   } finally {

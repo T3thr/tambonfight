@@ -110,7 +110,14 @@ describe("the scout", () => {
   it("stops early when aborted, between two matches", async () => {
     const abort = new AbortController();
     let done = 0;
-    const search = scoutSeeds(request({ count: 10_000 }), (now) => ((done = now.done), abort.abort()), abort.signal);
+    const search = scoutSeeds(
+      request({ count: 10_000 }),
+      (now) => {
+        done = now.done;
+        abort.abort();
+      },
+      abort.signal,
+    );
     await expect(search).rejects.toThrow(expect.objectContaining({ name: "AbortError" }));
     expect(done).toBeLessThan(100);
     await expect(scoutSeeds(request(), undefined, abort.signal)).rejects.toMatchObject({ name: "AbortError" });

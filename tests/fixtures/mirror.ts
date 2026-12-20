@@ -10,6 +10,12 @@ export const SIGNS: Record<MapDefinition["symmetry"], Signs> = { mirror_x: [-1, 
 
 export const flip = ([sx, sy]: Signs, { x, y }: Vec2): Vec2 => ({ x: x * sx + 0, y: y * sy + 0 });
 
+/** Plain code-unit order, the default of `sort`, as a comparator. */
+const byCodeUnit = (a: string, b: string) => {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+};
+
 /** Everyone moves to the opposite slot and changes team. Entity ids and random streams stay with the fighter. */
 function swapSides(config: MatchConfig): MatchConfig {
   const fighters = config.fighters.map((pick) => ({ ...pick, spawnSlot: pick.spawnSlot ^ 1, teamId: pick.teamId ^ 1 }));
@@ -30,7 +36,7 @@ function picture(state: MatchState, signs: Signs): string {
     state.fields.map(({ collider, entityId, inside }) => [entityId, flip(signs, collider), collider.r, inside]),
     state.projectiles.map((p) => [p.entityId, flip(signs, p.position)]),
     state.solids.filter((solid) => solid.kind === "prop").map((solid) => solid.hp).sort((a, b) => a - b),
-    state.events.map((event) => event.type).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
+    state.events.map((event) => event.type).sort(byCodeUnit),
   ]);
 }
 

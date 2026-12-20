@@ -12,6 +12,27 @@ const GROUND = 440;
 
 const { roster } = loadGameContent();
 
+/** The box around every pixel with any alpha, and how many opaque outline pixels there are and how many of them are dark ink. */
+function scanSticker(pixels: Buffer) {
+  const alpha = (x: number, y: number) => pixels[(y * SIZE + x) * 4 + 3]!;
+  const box = { left: SIZE, right: 0, top: SIZE, bottom: 0 };
+  let [edge, inked] = [0, 0];
+  for (let y = 1; y < SIZE - 1; y++) {
+    for (let x = 1; x < SIZE - 1; x++) {
+      if (alpha(x, y) === 0) continue;
+      box.left = Math.min(box.left, x);
+      box.right = Math.max(box.right, x);
+      box.top = Math.min(box.top, y);
+      box.bottom = Math.max(box.bottom, y);
+      if (alpha(x, y) < 250 || ![alpha(x - 1, y), alpha(x + 1, y), alpha(x, y - 1), alpha(x, y + 1)].some((a) => a < 250)) continue;
+      edge += 1;
+      const [r, g, b] = pixels.subarray((y * SIZE + x) * 4);
+      if (Math.max(r!, g!, b!) < 70) inked += 1;
+    }
+  }
+  return { box, edge, inked };
+}
+
 it("has a folder for every fighter, with the six states and nothing else", () => {
   expect(readdirSync(ROOT).filter((name) => !name.startsWith(".")).sort()).toEqual(roster.map(({ id }) => id).sort());
   for (const { id } of roster) {
@@ -28,22 +49,7 @@ describe.each(roster.map(({ id }) => id))("%s", (id) => {
       const pixels = await image.raw().toBuffer();
       pictures.add(pixels.toString("base64"));
 
-      const alpha = (x: number, y: number) => pixels[(y * SIZE + x) * 4 + 3]!;
-      const box = { left: SIZE, right: 0, top: SIZE, bottom: 0 };
-      let [edge, inked] = [0, 0];
-      for (let y = 1; y < SIZE - 1; y++) {
-        for (let x = 1; x < SIZE - 1; x++) {
-          if (alpha(x, y) === 0) continue;
-          box.left = Math.min(box.left, x);
-          box.right = Math.max(box.right, x);
-          box.top = Math.min(box.top, y);
-          box.bottom = Math.max(box.bottom, y);
-          if (alpha(x, y) < 250 || ![alpha(x - 1, y), alpha(x + 1, y), alpha(x, y - 1), alpha(x, y + 1)].some((a) => a < 250)) continue;
-          edge += 1;
-          const [r, g, b] = pixels.subarray((y * SIZE + x) * 4);
-          if (Math.max(r!, g!, b!) < 70) inked += 1;
-        }
-      }
+      const { box, edge, inked } = scanSticker(pixels);
       expect(Math.min(box.left, box.top, SIZE - 1 - box.right, SIZE - 1 - box.bottom), `${state} margin`).toBeGreaterThanOrEqual(MARGIN);
       // In the air only when it has won.
       expect(box.bottom, `${state} ground line`).toBeLessThan(GROUND + 30);

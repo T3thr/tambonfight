@@ -52,7 +52,7 @@ export class SfxPlayer {
   /** Play cues now: the moment their tick or frame is shown. */
   play(cues: readonly Cue[]): void {
     const { context } = this;
-    if (!context || context.state !== "running" || cues.length === 0) return;
+    if (context?.state !== "running" || cues.length === 0) return;
     const out = this.out(context);
     for (const cue of cues) playCue(context, context.currentTime, out, cue);
   }

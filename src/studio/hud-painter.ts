@@ -60,9 +60,16 @@ export class HpTrail {
       const shown = this.shares.get(entityId) ?? share;
       const wait = shown <= share ? DRAIN_DELAY : (this.waits.get(entityId) ?? DRAIN_DELAY) - seconds;
       this.waits.set(entityId, wait);
-      this.shares.set(entityId, shown <= share ? share : wait > 0 ? shown : shown + (share - shown) * Math.min(1, seconds * DRAIN_RATE));
+      this.shares.set(entityId, drained(shown, share, wait, seconds));
     }
   }
+}
+
+/** A bar that filled up shows it at once. One that lost some keeps the old share until the wait is over, then drains. */
+function drained(shown: number, share: number, wait: number, seconds: number): number {
+  if (shown <= share) return share;
+  if (wait > 0) return shown;
+  return shown + (share - shown) * Math.min(1, seconds * DRAIN_RATE);
 }
 
 /* ─── Layout ───────────────────────────────────────────────── */
@@ -126,8 +133,8 @@ export function paintHud(context: Context, hud: HudState, pictures: Pictures, op
     const flipped = i % 2 === 1;
     const y = TOP + (i >> 1) * (density.card + density.gap);
     const card = { x: flipped ? SAFE.right - SHADOW - COLUMN : SAFE.left, y, w: COLUMN, h: density.card };
-    const won = result !== null && result.winnerTeamId === fighter.teamId;
-    paintCard(context, card, fighter, density, flipped, won, pictures, options.trail?.get(fighter.entityId));
+    const won = result?.winnerTeamId === fighter.teamId;
+    paintCard(context, pictures, { card, fighter, density, flipped, won, trail: options.trail?.get(fighter.entityId) });
   }
   paintClock(context, hud);
   paintCaptions(context, options);
@@ -174,26 +181,31 @@ function paintClock(context: Context, { ringIn, secondsLeft }: HudState): void {
   letter(context, closing ? "วงบีบแล้ว" : `วงบีบใน ${ringIn}`, middle, centred(label.y + 17, 19), { size: 19, weight: 700, color: COLORS.ink, align: "center", maxWidth: label.w - 8 });
 }
 
-function paintCard(context: Context, card: Rect, fighter: FighterStatus, density: Density, flipped: boolean, won: boolean, pictures: Pictures, trail = 0): void {
-  const { charge, fighterId, hp, maxHp, name, teamId } = fighter;
+/** One fighter's card: where it goes, whose it is, and what it shows. */
+interface CardSpec {
+  card: Rect;
+  fighter: FighterStatus;
+  density: Density;
+  flipped: boolean;
+  won: boolean;
+  /** The pale share a hit just took, still on the bar. */
+  trail?: number;
+}
+
+const poseOf = (fallen: boolean, won: boolean): StickerState => {
+  if (fallen) return "ko";
+  return won ? "win" : "idle";
+};
+
+function paintCard(context: Context, pictures: Pictures, spec: CardSpec): void {
+  const { card, density, fighter, flipped, trail = 0 } = spec;
+  const { charge, hp, name } = fighter;
   const fallen = hp <= 0;
   fillRect(context, { ...card, x: card.x + SHADOW, y: card.y + SHADOW }, COLORS.ink);
   bordered(context, card, 3, COLORS.paper);
 
   const inner = inset(card, 3);
-  const portrait = { x: flipped ? inner.x + inner.w - density.portrait : inner.x, y: inner.y, w: density.portrait, h: inner.h };
-  fillRect(context, portrait, COLORS.ink);
-  const window = { ...portrait, x: flipped ? portrait.x + 3 : portrait.x, w: portrait.w - 3 };
-  fillRect(context, window, teamColor(teamId));
-  context.save();
-  trace(context, box(window.x, window.y, window.w, window.h));
-  context.clip();
-  context.translate(window.x + window.w / 2, window.y + window.h * 1.04);
-  context.scale(flipped ? -1 : 1, 1);
-  context.imageSmoothingQuality = "high";
-  const art = density.portrait * density.art;
-  context.drawImage(pictures(fighterId, fallen ? "ko" : won ? "win" : "idle").art, -art / 2, -art, art, art);
-  context.restore();
+  const portrait = paintPortrait(context, pictures, spec, inner);
 
   // The rows beside the portrait, centred as a block.
   const left = flipped ? inner.x + 12 : portrait.x + portrait.w + 12;
@@ -219,7 +231,37 @@ function paintCard(context: Context, card: Rect, fighter: FighterStatus, density
   });
   const nameWidth = Math.min(width * 0.6, widthOf(context, name, density.name, 700));
 
-  const bar = next(density.hp);
+  paintHpBar(context, next(density.hp), spec, trail);
+  if (charge !== null) paintCharge(context, next(density.charge), fallen ? 0 : charge, charge >= 1, flipped);
+
+  if (fallen) return paintFallen(context, card);
+  const room = density.below
+    ? next(chipRow * density.chipRows)
+    : { x: flipped ? left : left + nameWidth + 8, y: title.y, w: width - nameWidth - 8, h: chipRow };
+  paintEffects(context, fighter, room, density, chipRow, flipped);
+}
+
+/** The team's window beside the rows, with the sticker in its pose. Returns the portrait's whole column. */
+function paintPortrait(context: Context, pictures: Pictures, { density, fighter, flipped, won }: CardSpec, inner: Rect): Rect {
+  const portrait = { x: flipped ? inner.x + inner.w - density.portrait : inner.x, y: inner.y, w: density.portrait, h: inner.h };
+  fillRect(context, portrait, COLORS.ink);
+  const window = { ...portrait, x: flipped ? portrait.x + 3 : portrait.x, w: portrait.w - 3 };
+  fillRect(context, window, teamColor(fighter.teamId));
+  context.save();
+  trace(context, box(window.x, window.y, window.w, window.h));
+  context.clip();
+  context.translate(window.x + window.w / 2, window.y + window.h * 1.04);
+  context.scale(flipped ? -1 : 1, 1);
+  context.imageSmoothingQuality = "high";
+  const art = density.portrait * density.art;
+  context.drawImage(pictures(fighter.fighterId, poseOf(fighter.hp <= 0, won)).art, -art / 2, -art, art, art);
+  context.restore();
+  return portrait;
+}
+
+function paintHpBar(context: Context, bar: Rect, { density, fighter, flipped }: CardSpec, trail: number): void {
+  const { hp, maxHp, teamId } = fighter;
+  const { x: left, w: width } = bar;
   fillRect(context, bar, COLORS.ink);
   context.save();
   context.globalAlpha = 0.45;
@@ -232,32 +274,26 @@ function paintCard(context: Context, card: Rect, fighter: FighterStatus, density
     align: flipped ? "left" : "right",
     outline: 5 / density.hpText,
   });
+}
 
-  if (charge !== null) {
-    const meter = next(density.charge);
-    fillRect(context, meter, COLORS.ink);
-    context.save();
-    context.globalAlpha = charge >= 1 ? 1 : 0.75;
-    fillRect(context, filled(inset(meter, 2), fallen ? 0 : charge, flipped), COLORS.marigold);
-    context.restore();
-  }
+function paintCharge(context: Context, meter: Rect, share: number, full: boolean, flipped: boolean): void {
+  fillRect(context, meter, COLORS.ink);
+  context.save();
+  context.globalAlpha = full ? 1 : 0.75;
+  fillRect(context, filled(inset(meter, 2), share, flipped), COLORS.marigold);
+  context.restore();
+}
 
-  if (!fallen) {
-    const room = density.below
-      ? next(chipRow * density.chipRows)
-      : { x: flipped ? left : left + nameWidth + 8, y: title.y, w: width - nameWidth - 8, h: chipRow };
-    paintEffects(context, fighter, room, density, chipRow, flipped);
-  } else {
-    // Out of the match: gray and faded, as the HUD does it with a CSS filter. Not every browser has one for canvas.
-    context.save();
-    context.globalCompositeOperation = "saturation";
-    fillRect(context, card, "#808080");
-    context.restore();
-    context.save();
-    context.globalAlpha = 0.45;
-    fillRect(context, { ...card, w: card.w + SHADOW, h: card.h + SHADOW }, COLORS.asphalt);
-    context.restore();
-  }
+/** Out of the match: gray and faded, as the HUD does it with a CSS filter. Not every browser has one for canvas. */
+function paintFallen(context: Context, card: Rect): void {
+  context.save();
+  context.globalCompositeOperation = "saturation";
+  fillRect(context, card, "#808080");
+  context.restore();
+  context.save();
+  context.globalAlpha = 0.45;
+  fillRect(context, { ...card, w: card.w + SHADOW, h: card.h + SHADOW }, COLORS.asphalt);
+  context.restore();
 }
 
 /** Pips for what builds up and chips for what is simply on. One that does not fit is left out whole. */
@@ -283,7 +319,21 @@ function paintEffects(context: Context, { chips, stacks }: FighterStatus, room: 
     }),
   ].filter(({ w }) => w <= room.w);
 
-  const rows: (typeof items)[] = [];
+  const rows = packRows(items, room, rowHeight);
+  for (const [i, row] of rows.entries()) {
+    // From the portrait's side in a row of their own, and from the far side when they share the name's.
+    const fromRight = density.below === flipped;
+    let x = fromRight ? room.x + room.w : room.x;
+    for (const { draw, w } of row) {
+      draw(fromRight ? x - w : x, room.y + i * rowHeight);
+      x += fromRight ? -w - 6 : w + 6;
+    }
+  }
+}
+
+/** Items in order, row after row, as many rows as fit. Where the next one starts a row that does not fit, the rest are left out. */
+function packRows<T extends { w: number }>(items: readonly T[], room: Rect, rowHeight: number): T[][] {
+  const rows: T[][] = [];
   let used = Infinity;
   for (const item of items) {
     if (used + item.w > room.w) {
@@ -294,15 +344,7 @@ function paintEffects(context: Context, { chips, stacks }: FighterStatus, room: 
     rows.at(-1)!.push(item);
     used += item.w + 6;
   }
-  for (const [i, row] of rows.entries()) {
-    // From the portrait's side in a row of their own, and from the far side when they share the name's.
-    const fromRight = density.below === flipped;
-    let x = fromRight ? room.x + room.w : room.x;
-    for (const { draw, w } of row) {
-      draw(fromRight ? x - w : x, room.y + i * rowHeight);
-      x += fromRight ? -w - 6 : w + 6;
-    }
-  }
+  return rows;
 }
 
 function diamond(context: Context, x: number, y: number, size: number, fill: string): void {

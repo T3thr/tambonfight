@@ -47,42 +47,56 @@ function paintRoulette(context: Context, timeline: IntroTimeline, t: number, pic
   letter(context, "ตำบล", logo[0]!.x + GRID.w / 2, logo[0]!.y + 168, { size: 92, color: COLORS.paper, align: "center" });
   letter(context, "ไฟต์", logo[0]!.x + GRID.w / 2, logo[0]!.y + 300, { size: 112, color: COLORS.marigold, align: "center" });
 
-  const { cursor, locked, settled } = rouletteAt(timeline, t);
-  for (const [i, { fighterId, name, teams }] of cells.entries()) {
-    const points = cellAt(...RING[i]!);
-    const [{ x, y }] = points as [Vec2];
-    const age = locked.get(i);
-    panel(context, points, cursor === i && age === undefined ? COLORS.marigold : COLORS.paper, 0, 8);
-    if (age !== undefined) {
-      context.save();
-      context.globalAlpha = calm ? Math.min(1, age / CALM_FADE) : 1;
-      // A fighter picked by several teams gets a stripe of each color.
-      for (const [k, teamId] of teams.entries()) {
-        const [from, to] = [x + (GRID.w * k) / teams.length, x + (GRID.w * (k + 1)) / teams.length];
-        context.fillStyle = teamColor(teamId);
-        context.fillRect(from, y, to - from, GRID.h);
-      }
-      // Dots too, so that a lock reads even in a team color as light as the paper.
-      halftone(context, points, { x: 0, y: 1 }, y + GRID.h, y);
-      context.restore();
-    }
+  const roulette = rouletteAt(timeline, t);
+  for (const [i, cell] of cells.entries()) paintCell(context, i, cell, roulette, calm, pictures);
+}
+
+type RouletteCell = IntroTimeline["cells"][number];
+
+/** One portrait of the ring: lit while the light is on it, striped and popping once a team has locked it. */
+function paintCell(context: Context, i: number, { fighterId, name, teams }: RouletteCell, { cursor, locked, settled }: ReturnType<typeof rouletteAt>, calm: boolean, pictures: Pictures): void {
+  const points = cellAt(...RING[i]!);
+  const [{ x, y }] = points as [Vec2];
+  const age = locked.get(i);
+  panel(context, points, cursor === i && age === undefined ? COLORS.marigold : COLORS.paper, 0, 8);
+  if (age !== undefined) paintLock(context, points, teams, calm ? Math.min(1, age / CALM_FADE) : 1);
+  context.fillStyle = COLORS.ink;
+  context.fillRect(x, y + GRID.h - GRID.plate, GRID.w, GRID.plate);
+  const pop = cellPop(calm, age, cursor === i);
+  sticker(context, pictures(fighterId, age === undefined ? "idle" : "charge"), { x: x + GRID.w / 2, y: y + GRID.h - GRID.plate, size: PORTRAIT, scale: pop });
+  letter(context, name, x + GRID.w / 2, y + GRID.h - 22, { size: 40, weight: 700, color: COLORS.paper, align: "center", maxWidth: GRID.w - 28 });
+  if (settled && teams.length === 0) {
+    context.save();
+    context.globalAlpha = 0.6;
     context.fillStyle = COLORS.ink;
-    context.fillRect(x, y + GRID.h - GRID.plate, GRID.w, GRID.plate);
-    const pop = calm || age === undefined ? (cursor === i ? 1.04 : 1) : LOCK_POP - (LOCK_POP - 1) * easeOut(age / 0.12);
-    sticker(context, pictures(fighterId, age === undefined ? "idle" : "charge"), { x: x + GRID.w / 2, y: y + GRID.h - GRID.plate, size: PORTRAIT, scale: pop });
-    letter(context, name, x + GRID.w / 2, y + GRID.h - 22, { size: 40, weight: 700, color: COLORS.paper, align: "center", maxWidth: GRID.w - 28 });
-    if (settled && teams.length === 0) {
-      context.save();
-      context.globalAlpha = 0.6;
-      context.fillStyle = COLORS.ink;
-      context.fillRect(x, y, GRID.w, GRID.h);
-      context.restore();
-    }
-    trace(context, points);
-    context.lineWidth = 6;
-    context.strokeStyle = COLORS.ink;
-    context.stroke();
+    context.fillRect(x, y, GRID.w, GRID.h);
+    context.restore();
   }
+  trace(context, points);
+  context.lineWidth = 6;
+  context.strokeStyle = COLORS.ink;
+  context.stroke();
+}
+
+function paintLock(context: Context, points: Vec2[], teams: readonly number[], alpha: number): void {
+  const [{ x, y }] = points as [Vec2];
+  context.save();
+  context.globalAlpha = alpha;
+  // A fighter picked by several teams gets a stripe of each color.
+  for (const [k, teamId] of teams.entries()) {
+    const [from, to] = [x + (GRID.w * k) / teams.length, x + (GRID.w * (k + 1)) / teams.length];
+    context.fillStyle = teamColor(teamId);
+    context.fillRect(from, y, to - from, GRID.h);
+  }
+  // Dots too, so that a lock reads even in a team color as light as the paper.
+  halftone(context, points, { x: 0, y: 1 }, y + GRID.h, y);
+  context.restore();
+}
+
+/** A locked portrait pops and settles; until then the one under the light is a touch bigger. */
+function cellPop(calm: boolean, age: number | undefined, current: boolean): number {
+  if (calm || age === undefined) return current ? 1.04 : 1;
+  return LOCK_POP - (LOCK_POP - 1) * easeOut(age / 0.12);
 }
 
 /* ─── 1.2 – 1.8 s: the VS card ─────────────────────────────── */
@@ -116,7 +130,11 @@ interface Slice {
 function slicesOf(cards: readonly IntroCard[], upper: boolean): Slice[] {
   const [left, right] = [FRAME.left, upper ? FRAME.right : FRAME.rail];
   const width = (right - left) / cards.length;
-  const edge = (i: number, high: boolean) => left + i * width + (i === 0 || i === cards.length ? 0 : high ? LEAN : -LEAN);
+  const tilt = (i: number, high: boolean) => {
+    if (i === 0 || i === cards.length) return 0;
+    return high ? LEAN : -LEAN;
+  };
+  const edge = (i: number, high: boolean) => left + i * width + tilt(i, high);
   const highY = (x: number) => (upper ? FRAME.top : cutY(x) + GUTTER);
   const lowY = (x: number) => (upper ? cutY(x) - GUTTER : FRAME.bottom);
   return cards.map((card, i) => {
@@ -144,6 +162,52 @@ interface SliceLayout {
   figure: { x: number; ground: number; size: number; flipped: boolean };
 }
 
+/** A slice alone in its panel puts its name toward the outer corner, away from the cut; shared slices centre it. */
+function nameAnchor(alone: boolean, upper: boolean, middle: number): { align: "left" | "center" | "right"; x: number } {
+  if (!alone) return { align: "center", x: middle };
+  return upper ? { align: "right", x: FRAME.right - 28 } : { align: "left", x: FRAME.left + 28 };
+}
+
+const reach = (size: number) => STICKER_REACH.side * size * POP + SWAY;
+
+/** Where a sticker may stand across its panel, and how big it may grow. */
+interface FigureRoom {
+  left: number;
+  right: number;
+  middle: number;
+  alone: boolean;
+  largest: number;
+  widest: number;
+}
+
+const placeIn = ({ left, right }: FigureRoom, x: number, size: number) => Math.max(left + reach(size), Math.min(right - reach(size), x));
+
+/** On the cut, under its name. A slice of its own may stand in front of its name. Shared slices keep their names clear. */
+function upperFigure(room: FigureRoom, textBottom: number): SliceLayout["figure"] {
+  const { alone, largest, left, middle, widest } = room;
+  let size = Math.min(largest, alone ? 660 : widest);
+  let x = alone ? left + reach(size) : placeIn(room, middle, size);
+  const ground = cutY(x) - GUTTER - 10;
+  const ceiling = alone ? FRAME.top + 150 : textBottom + 12;
+  size = Math.min(size, (ground - ceiling - SWAY) / (STICKER_REACH.up * POP));
+  x = alone ? left + reach(size) : placeIn(room, middle, size);
+  return { x, ground: cutY(x) - GUTTER - 10, size, flipped: false };
+}
+
+/** It stands on its name. A fighter alone in its panel may break out over the curb, as comic panels do. */
+function lowerFigure(room: FigureRoom, ground: number): SliceLayout["figure"] {
+  const { alone, largest, middle, right, widest } = room;
+  const ceiling = (x: number, size: number) => cutY(x - reach(size)) + (alone ? -BREAKOUT : GUTTER + 10 + SWAY);
+  const most = Math.min(largest, alone ? 640 : widest);
+  let size = most;
+  let x = alone ? right - reach(size) : placeIn(room, middle, size);
+  for (let pass = 0; pass < 2; pass++) {
+    size = Math.min(most, (ground - ceiling(x, size)) / (STICKER_REACH.up * POP));
+    x = alone ? right - reach(size) : placeIn(room, middle, size);
+  }
+  return { x, ground, size, flipped: true };
+}
+
 /** `largest` caps the sticker: two fighters alone in their panels are drawn at one scale, or one would look stronger. */
 function layOut(context: Context, slice: Slice, largest = Infinity): SliceLayout {
   const { alone, card, middle, upper, width } = slice;
@@ -152,8 +216,7 @@ function layOut(context: Context, slice: Slice, largest = Infinity): SliceLayout
   const nameSize = alone ? 120 : Math.min(76, Math.round(width * 0.2));
   const chipSize = alone ? 40 : Math.max(24, Math.round(nameSize * 0.45));
   const textWidth = alone ? 600 : width - 40;
-  const align = alone ? (upper ? "right" : "left") : "center";
-  const textX = alone ? (upper ? FRAME.right - 28 : FRAME.left + 28) : middle;
+  const { align, x: textX } = nameAnchor(alone, upper, middle);
   const rows = chipRows(context, chipsOf(card), chipSize, textWidth);
   const rowsHeight = rows.length * chipHeight(chipSize) + (rows.length - 1) * 8;
 
@@ -162,48 +225,28 @@ function layOut(context: Context, slice: Slice, largest = Infinity): SliceLayout
   const baseline = upper ? FRAME.top + 20 + ascent : FRAME.bottom - 22 - rowsHeight - 6 - descent;
   const chipsTop = baseline + descent + 6;
 
-  const [left, right] = [FRAME.left, upper ? FRAME.right : FRAME.rail];
-  const reach = (size: number) => STICKER_REACH.side * size * POP + SWAY;
-  const place = (x: number, size: number) => Math.max(left + reach(size), Math.min(right - reach(size), x));
-  let figure: SliceLayout["figure"];
-  if (upper) {
-    let size = Math.min(largest, alone ? 660 : widest);
-    let x = alone ? left + reach(size) : place(middle, size);
-    const ground = cutY(x) - GUTTER - 10;
-    // A slice of its own may stand in front of its name. Shared slices keep their names clear.
-    const ceiling = alone ? FRAME.top + 150 : chipsTop + rowsHeight + 12;
-    size = Math.min(size, (ground - ceiling - SWAY) / (STICKER_REACH.up * POP));
-    x = alone ? left + reach(size) : place(middle, size);
-    figure = { x, ground: cutY(x) - GUTTER - 10, size, flipped: false };
-  } else {
-    // It stands on its name. A fighter alone in its panel may break out over the curb, as comic panels do.
-    const ground = baseline - ascent - 8;
-    const ceiling = (x: number, size: number) => cutY(x - reach(size)) + (alone ? -BREAKOUT : GUTTER + 10 + SWAY);
-    const most = Math.min(largest, alone ? 640 : widest);
-    let size = most;
-    let x = alone ? right - reach(size) : place(middle, size);
-    for (let pass = 0; pass < 2; pass++) {
-      size = Math.min(most, (ground - ceiling(x, size)) / (STICKER_REACH.up * POP));
-      x = alone ? right - reach(size) : place(middle, size);
-    }
-    figure = { x, ground, size, flipped: true };
-  }
+  const room: FigureRoom = { left: FRAME.left, right: upper ? FRAME.right : FRAME.rail, middle, alone, largest, widest };
+  const figure = upper ? upperFigure(room, chipsTop + rowsHeight) : lowerFigure(room, baseline - ascent - 8);
   return {
     name: { x: textX, y: baseline, size: nameSize, align, maxWidth: textWidth },
-    chips: { rows, x: textX, top: chipsTop, size: chipSize, align: align === "center" ? "center" : align === "right" ? "right" : "left" },
+    chips: { rows, x: textX, top: chipsTop, size: chipSize, align },
     figure,
   };
 }
 
-function paintVersus(context: Context, timeline: IntroTimeline, p: number, pictures: Pictures): void {
-  const { calm, sides } = timeline;
-  const slices = [...slicesOf(sides[0], true), ...slicesOf(sides[1], false)];
-  let layouts = slices.map((slice) => layOut(context, slice));
-  if (slices.length === 2) {
-    const largest = Math.min(...layouts.map(({ figure }) => figure.size));
-    layouts = slices.map((slice) => layOut(context, slice, largest));
-  }
+/** The slam: everything lands at once and the stickers pop past full size, then settle. */
+function slamPop(p: number, calm: boolean): number {
+  if (calm) return 1;
+  if (p < 0.06) return 0.84 + (POP - 0.84) * (p / 0.06);
+  return POP - (POP - 1) * easeOut((p - 0.06) / 0.1);
+}
 
+function stampScale(p: number, calm: boolean): number {
+  if (calm) return 1;
+  return p < 0.08 ? 1.6 - 0.6 * easeOut(p / 0.08) : 1;
+}
+
+function paintPanels(context: Context, slices: readonly Slice[]): void {
   for (const { card, points, upper } of slices) {
     panel(context, points, teamColor(card.teamId), 0);
     halftone(context, points, NORMAL, CUT_DEPTH + (upper ? -640 : 640), CUT_DEPTH);
@@ -216,10 +259,31 @@ function paintVersus(context: Context, timeline: IntroTimeline, p: number, pictu
     context.stroke();
   }
   curb(context, { x: FRAME.left, y: cutY(FRAME.left) }, { x: FRAME.right, y: cutY(FRAME.right) }, 2 * GUTTER);
+}
+
+function paintNames(context: Context, slices: readonly Slice[], layouts: readonly SliceLayout[]): void {
+  for (const [i, { card }] of slices.entries()) {
+    const { chips, name } = layouts[i]!;
+    letter(context, card.name, name.x, name.y, { size: name.size, color: COLORS.white, align: name.align, maxWidth: name.maxWidth, outline: 0.2 });
+    for (const [row, list] of chips.rows.entries()) {
+      chipRow(context, list, chips.x, chips.top + row * (chipHeight(chips.size) + 8), chips.size, chips.align);
+    }
+  }
+}
+
+function paintVersus(context: Context, timeline: IntroTimeline, p: number, pictures: Pictures): void {
+  const { calm, sides } = timeline;
+  const slices = [...slicesOf(sides[0], true), ...slicesOf(sides[1], false)];
+  let layouts = slices.map((slice) => layOut(context, slice));
+  if (slices.length === 2) {
+    const largest = Math.min(...layouts.map(({ figure }) => figure.size));
+    layouts = slices.map((slice) => layOut(context, slice, largest));
+  }
+  paintPanels(context, slices);
 
   // The slam: everything lands at once, the stickers pop and shake, then lean in toward the other side.
   const shake = calm ? 0 : 10 * (1 - easeOut(p / 0.25));
-  const pop = calm ? 1 : p < 0.06 ? 0.84 + (POP - 0.84) * (p / 0.06) : POP - (POP - 1) * easeOut((p - 0.06) / 0.1);
+  const pop = slamPop(p, calm);
   const lean = calm ? 0 : 4 * Math.min(1, p / (INTRO.end - INTRO.slam));
   // Faces lead: the upper row faces right and is drawn from the right, so no neighbor covers a face.
   const order = slices.map((_, i) => i).sort((a, b) => (slices[a]!.upper && slices[b]!.upper ? b - a : a - b));
@@ -231,14 +295,8 @@ function paintVersus(context: Context, timeline: IntroTimeline, p: number, pictu
     const y = figure.ground + Math.cos(p * 73 + i) * shake * 0.6;
     sticker(context, pictures(card.fighterId, "charge"), { x, y, size: figure.size, flipped: figure.flipped, scale: pop });
   }
-  for (const [i, { card }] of slices.entries()) {
-    const { chips, name } = layouts[i]!;
-    letter(context, card.name, name.x, name.y, { size: name.size, color: COLORS.white, align: name.align, maxWidth: name.maxWidth, outline: 0.2 });
-    for (const [row, list] of chips.rows.entries()) {
-      chipRow(context, list, chips.x, chips.top + row * (chipHeight(chips.size) + 8), chips.size, chips.align);
-    }
-  }
-  stamp(context, calm ? 1 : p < 0.08 ? 1.6 - 0.6 * easeOut(p / 0.08) : 1);
+  paintNames(context, slices, layouts);
+  stamp(context, stampScale(p, calm));
 }
 
 /** "VS" on a star burst, on the curb. */

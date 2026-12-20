@@ -2,7 +2,7 @@ import { matchOf } from "../components/arena/match-setup";
 import type { MatchConfig } from "../core/schema/match";
 import { TICKS_PER_SECOND } from "../core/sim/constants";
 import { createMatch, stepMatch, type MatchContent } from "../core/sim/match";
-import type { MatchState } from "../core/sim/types";
+import type { MatchState, SimulationEvent } from "../core/sim/types";
 import { breathe, SLICE_MS } from "./breathe";
 
 /**
@@ -52,43 +52,74 @@ const sharesOf = ({ bodies, teams }: MatchState) =>
     share: bodies.reduce((sum, body) => (body.teamId === teamId && body.ownerId === body.entityId ? sum + body.hp : sum), 0) / maxHp,
   }));
 
+/** What a match has shown so far. */
+interface Seen {
+  ults: number;
+  purges: number;
+  slams: number;
+  slamKos: number;
+  chain: number;
+}
+
+interface TeamWatch {
+  teamId: number;
+  /** The most it has trailed the leader by. */
+  deficit: number;
+  /** The least it has had left while still standing. */
+  lowest: number;
+}
+
+interface LeadWatch {
+  leader: number | null;
+  changes: number;
+}
+
+/** Count what one tick showed. A fighter knocked out in the tick it was slammed counts as a slam knockout. */
+function tally(events: readonly SimulationEvent[], seen: Seen, isFighter: (entityId: number) => boolean): void {
+  const slammed = new Set<number>();
+  const fallen: number[] = [];
+  for (const event of events) {
+    if (event.type === "ABILITY_TELEGRAPH" && event.cinematic) seen.ults += 1;
+    else if (event.type === "PURGE" && event.count >= 1) seen.purges += 1;
+    else if (event.type === "PINBALL_BOUNCE") seen.chain = Math.max(seen.chain, event.chain);
+    else if (event.type === "WALL_SLAM") {
+      seen.slams += 1;
+      slammed.add(event.entityId);
+    } else if (event.type === "KO" && isFighter(event.entityId)) fallen.push(event.entityId);
+  }
+  seen.slamKos += fallen.filter((entityId) => slammed.has(entityId)).length;
+}
+
+/** Follow each team's worst moments, and who leads by enough to show on the bars. */
+function watchShares(state: MatchState, teams: readonly TeamWatch[], lead: LeadWatch): void {
+  const ranked = sharesOf(state).sort((a, b) => b.share - a.share);
+  const [first, second] = [ranked[0]!, ranked[1]!];
+  for (const team of teams) {
+    const { share } = ranked.find(({ teamId }) => teamId === team.teamId)!;
+    team.deficit = Math.max(team.deficit, first.share - share);
+    if (share > 0) team.lowest = Math.min(team.lowest, share);
+  }
+  if (first.share - second.share >= LEAD_MARGIN && first.teamId !== lead.leader) {
+    if (lead.leader !== null) lead.changes += 1;
+    lead.leader = first.teamId;
+  }
+}
+
 /** Play a match to its end and say what there was to see in it. The same config and content always give the same answer. */
 export function analyzeMatch(config: MatchConfig, content: MatchContent): MatchAnalysis {
   const state = createMatch(config, content);
   // A body takes its entity id from its place in the config, so whatever comes after the picks is a summon.
   const isFighter = (entityId: number) => entityId <= config.fighters.length;
-  const teams = state.teams.map(({ teamId }) => ({ teamId, deficit: 0, lowest: 1 }));
-  const seen = { ults: 0, purges: 0, slams: 0, slamKos: 0, chain: 0 };
-  let leader: number | null = null;
-  let leadChanges = 0;
+  const teams: TeamWatch[] = state.teams.map(({ teamId }) => ({ teamId, deficit: 0, lowest: 1 }));
+  const seen: Seen = { ults: 0, purges: 0, slams: 0, slamKos: 0, chain: 0 };
+  const lead: LeadWatch = { leader: null, changes: 0 };
 
   while (!state.result) {
     stepMatch(state);
-    const slammed = new Set<number>();
-    const fallen: number[] = [];
-    for (const event of state.events) {
-      if (event.type === "ABILITY_TELEGRAPH" && event.cinematic) seen.ults += 1;
-      else if (event.type === "PURGE" && event.count >= 1) seen.purges += 1;
-      else if (event.type === "PINBALL_BOUNCE") seen.chain = Math.max(seen.chain, event.chain);
-      else if (event.type === "WALL_SLAM") {
-        seen.slams += 1;
-        slammed.add(event.entityId);
-      } else if (event.type === "KO" && isFighter(event.entityId)) fallen.push(event.entityId);
-    }
-    seen.slamKos += fallen.filter((entityId) => slammed.has(entityId)).length;
-
-    const ranked = sharesOf(state).sort((a, b) => b.share - a.share);
-    const [first, second] = [ranked[0]!, ranked[1]!];
-    for (const team of teams) {
-      const { share } = ranked.find(({ teamId }) => teamId === team.teamId)!;
-      team.deficit = Math.max(team.deficit, first.share - share);
-      if (share > 0) team.lowest = Math.min(team.lowest, share);
-    }
-    if (first.share - second.share >= LEAD_MARGIN && first.teamId !== leader) {
-      if (leader !== null) leadChanges += 1;
-      leader = first.teamId;
-    }
+    tally(state.events, seen, isFighter);
+    watchShares(state, teams, lead);
   }
+  const leadChanges = lead.changes;
 
   const { endTick, winnerTeamId } = state.result;
   const shares = sharesOf(state);

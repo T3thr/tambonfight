@@ -153,12 +153,19 @@ export function chipRows(context: Context, chips: readonly Chip[], size: number,
 
 export const chipHeight = (size: number) => Math.round(size * 1.5);
 
+/** Where a row `total` wide starts, to sit on `x` as `align` says. */
+function alignedLeft(align: "left" | "center" | "right", x: number, total: number): number {
+  if (align === "left") return x;
+  if (align === "right") return x - total;
+  return x - total / 2;
+}
+
 /** One row of chips with its top at `y`, aligned on `x`. */
 export function chipRow(context: Context, chips: readonly Chip[], x: number, y: number, size: number, align: "left" | "center" | "right"): void {
   const gap = size * 0.3;
   const widths = chips.map((chip) => chipWidth(context, chip, size));
   const total = widths.reduce((sum, w) => sum + w, 0) + gap * (chips.length - 1);
-  let left = align === "left" ? x : align === "right" ? x - total : x - total / 2;
+  let left = alignedLeft(align, x, total);
   const h = chipHeight(size);
   for (const [i, chip] of chips.entries()) {
     const w = widths[i]!;

@@ -16,11 +16,30 @@ import { captionsOf, HpTrail, hudPictures, paintCaptions, paintHud } from "./hud
 import { introPictures, type IntroTimeline } from "./intro";
 import { paintIntro } from "./intro-painter";
 
+/** What `open` loads and hands to the renderer. */
+interface ClipParts {
+  canvas: HTMLCanvasElement;
+  app: Application;
+  match: ArenaMatch;
+  timeline: ClipTimeline;
+  intro: IntroTimeline | null;
+  director: DirectorOptions;
+  stickers: ConstructorParameters<typeof ArenaScene>[2];
+  pictures: Pictures;
+}
+
 /**
  * Draws a clip frame by frame on one 1080 × 1920 canvas: the PixiJS arena, then everything that is Canvas 2D. It
  * has no clock. Frame `i` always looks the same, whatever the machine and however long it takes.
  */
 export class ClipRenderer {
+  readonly canvas: HTMLCanvasElement;
+  private readonly app: Application;
+  private readonly match: ArenaMatch;
+  private readonly timeline: ClipTimeline;
+  private readonly intro: IntroTimeline | null;
+  private readonly director: DirectorOptions;
+  private readonly pictures: Pictures;
   private readonly state;
   private readonly scene: ArenaScene;
   private readonly cutIns = new CutIns();
@@ -29,16 +48,14 @@ export class ClipRenderer {
   /** The last frame that was played. */
   private frame = -1;
 
-  private constructor(
-    readonly canvas: HTMLCanvasElement,
-    private readonly app: Application,
-    private readonly match: ArenaMatch,
-    private readonly timeline: ClipTimeline,
-    private readonly intro: IntroTimeline | null,
-    private readonly director: DirectorOptions,
-    stickers: ConstructorParameters<typeof ArenaScene>[2],
-    private readonly pictures: Pictures,
-  ) {
+  private constructor({ app, canvas, director, intro, match, pictures, stickers, timeline }: ClipParts) {
+    this.canvas = canvas;
+    this.app = app;
+    this.match = match;
+    this.timeline = timeline;
+    this.intro = intro;
+    this.director = director;
+    this.pictures = pictures;
     this.context = canvas.getContext("2d", { alpha: false })!;
     this.state = createMatch(match.config, match.content);
     this.scene = new ArenaScene(this.state, match.lineup, stickers);
@@ -59,7 +76,7 @@ export class ClipRenderer {
     const app = new Application();
     await app.init({ preference: "webgl", antialias: true, autoStart: false, background: COLORS.asphalt, width: STAGE.width, height: STAGE.height, resolution: 1 });
     try {
-      return new ClipRenderer(canvas, app, match, timeline, intro, director, new Map(stickers), pictures);
+      return new ClipRenderer({ canvas, app, match, timeline, intro, director, stickers: new Map(stickers), pictures });
     } catch (error) {
       app.destroy({ removeView: true }, { children: true });
       throw error;

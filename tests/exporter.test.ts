@@ -102,7 +102,12 @@ describe("the painted HUD", () => {
     const state = createMatch(match.config, match.content);
     while (!state.result) {
       stepMatch(state);
-      if (state.tick % 60 === 0 || state.result) paint(hudSnapshot(state, match.lineup), {}, (id, pose) => (expect(wanted).toContain(`${id}/${pose}`), blank(id, pose)));
+      if (state.tick % 60 === 0 || state.result) {
+        paint(hudSnapshot(state, match.lineup), {}, (id, pose) => {
+          expect(wanted).toContain(`${id}/${pose}`);
+          return blank(id, pose);
+        });
+      }
     }
   });
 

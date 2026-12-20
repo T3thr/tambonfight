@@ -101,7 +101,10 @@ describe("playback", () => {
     playback.speed = speed;
     let ticks = 0;
     for (let t = 0; t < seconds - 1e-9; t += frame) {
-      const alpha = playback.advance(frame, () => (ticks++, stop));
+      const alpha = playback.advance(frame, () => {
+        ticks++;
+        return stop;
+      });
       expect(alpha).toBeGreaterThanOrEqual(0);
       expect(alpha).toBeLessThan(1);
     }
@@ -146,7 +149,14 @@ describe("mounting PixiJS from a React effect", () => {
     let fail!: (error: Error) => void;
     const log: string[] = [];
     const app: PixiApp = {
-      init: () => new Promise<void>((resolve, reject) => ((finish = () => (log.push("init"), resolve())), (fail = reject))),
+      init: () =>
+        new Promise<void>((resolve, reject) => {
+          finish = () => {
+            log.push("init");
+            resolve();
+          };
+          fail = reject;
+        }),
       destroy: () => {
         // What the real one does: there is nothing to destroy before init() is done.
         if (!log.includes("init")) throw new TypeError("Cannot read properties of undefined");

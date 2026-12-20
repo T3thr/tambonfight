@@ -89,7 +89,7 @@ export class RecordingContext {
 
   private matrix: Matrix = IDENTITY;
   private clips: Polygon[] = [];
-  private stack: Saved[] = [];
+  private readonly stack: Saved[] = [];
   private path: Polygon[] = [];
 
   save(): void {
@@ -135,7 +135,9 @@ export class RecordingContext {
     if (this.path.length === 0) this.path.push([]);
     this.path.at(-1)!.push(apply(this.matrix, x, y));
   }
-  closePath(): void {}
+  readonly closePath = (): void => {
+    // Each traced polygon already counts as closed, so there is nothing to record.
+  };
   rect(x: number, y: number, w: number, h: number): void {
     this.path.push(this.quad(x, y, w, h));
   }
@@ -180,7 +182,9 @@ export class RecordingContext {
   strokeRect(x: number, y: number, w: number, h: number): void {
     this.mark("stroke", [this.quad(x, y, w, h)], (this.lineWidth / 2) * this.unit);
   }
-  clearRect(): void {}
+  readonly clearRect = (): void => {
+    // Every mark is kept for the test to read, so clearing erases none of them.
+  };
 
   private get size(): number {
     return Number.parseFloat(this.font.split(" ").find((part) => part.endsWith("px")) ?? "10");
@@ -188,9 +192,13 @@ export class RecordingContext {
   measureText(text: string): { width: number } {
     return { width: [...text].filter((char) => !COMBINING.test(char)).length * this.size * 0.6 };
   }
+  private alignedLeft(x: number, width: number): number {
+    if (this.textAlign === "center") return x - width / 2;
+    return this.textAlign === "right" || this.textAlign === "end" ? x - width : x;
+  }
   private run(text: string, x: number, y: number): Polygon {
     const { width } = this.measureText(text);
-    const left = this.textAlign === "center" ? x - width / 2 : this.textAlign === "right" || this.textAlign === "end" ? x - width : x;
+    const left = this.alignedLeft(x, width);
     // Only Thai stacks marks above the letters. Digits and Latin end at 0.76 of the size.
     const above = this.size * (/^[\x20-\x7e]*$/.test(text) ? 0.8 : 1.15);
     return this.quad(left, y - above, width, above + this.size * 0.45);

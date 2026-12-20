@@ -297,7 +297,12 @@ describe("target choice", () => {
   const order = (tauntedBy: number | null) => {
     const left = [...all];
     const picks: number[] = [];
-    for (let pick; (pick = chooseTarget(left, tauntedBy, () => true)); left.splice(left.indexOf(pick), 1)) picks.push(pick.entityId);
+    let pick = chooseTarget(left, tauntedBy, () => true);
+    while (pick) {
+      picks.push(pick.entityId);
+      left.splice(left.indexOf(pick), 1);
+      pick = chooseTarget(left, tauntedBy, () => true);
+    }
     return picks;
   };
 
@@ -850,10 +855,10 @@ describe("leaving a wall", () => {
   it("bends 45% toward the centre outside the ring", () => {
     expect(exit(() => {})).toEqual({ x: -1, y: 0 });
     const bent = exit((_, state) => closeRing(state));
-    const reach = Math.sqrt(9.5 ** 2 + 5 ** 2);
+    const reach = Math.hypot(9.5, 5);
     const [x, y] = [-0.55 - (0.45 * 9.5) / reach, (-0.45 * 5) / reach];
-    expect(bent.x).toBeCloseTo(x / Math.sqrt(x * x + y * y), 9);
-    expect(bent.y).toBeCloseTo(y / Math.sqrt(x * x + y * y), 9);
+    expect(bent.x).toBeCloseTo(x / Math.hypot(x, y), 9);
+    expect(bent.y).toBeCloseTo(y / Math.hypot(x, y), 9);
   });
 
   it("leaves a dashing or shoved body alone", () => {
@@ -861,7 +866,12 @@ describe("leaving a wall", () => {
       (body: Body) => startDash(body, { x: 1, y: 0 }, 9, 60),
       (body: Body) => applyKnockback(body, { x: 5, y: 0 }, null),
     ]) {
-      expect(exit((body, state) => (closeRing(state), push(body)))).toEqual({ x: -1, y: 0 });
+      expect(
+        exit((body, state) => {
+          closeRing(state);
+          push(body);
+        }),
+      ).toEqual({ x: -1, y: 0 });
     }
   });
 

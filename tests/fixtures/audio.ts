@@ -31,7 +31,9 @@ class Node {
     this.outputs.push(node);
     return node;
   }
-  disconnect() {}
+  disconnect() {
+    this.outputs.length = 0;
+  }
 }
 
 class Source extends Node {
@@ -39,12 +41,12 @@ class Source extends Node {
   stopped: number | null = null;
   start(at = 0) {
     if (this.started !== null) throw new Error("started twice");
-    if (!(at >= 0)) throw new RangeError("start before 0");
+    if (!Number.isFinite(at) || at < 0) throw new RangeError("start before 0");
     this.started = at;
   }
   stop(at = 0) {
     if (this.started === null) throw new Error("stopped before it started");
-    if (!(at >= this.started)) throw new RangeError("stops before it starts");
+    if (!Number.isFinite(at) || at < this.started) throw new RangeError("stops before it starts");
     this.stopped = at;
   }
 }

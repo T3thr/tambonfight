@@ -1,7 +1,7 @@
 import { Container, Graphics } from "pixi.js";
 import type { Collider } from "../core/math/geometry";
 import type { Hazard } from "../core/sim/types";
-import { boxPoints, burst, dashes, ellipsePoints, traceCollider } from "./shapes";
+import { boxPoints, burst, dashes, ellipsePoints } from "./shapes";
 import { COLORS } from "./theme";
 
 interface HazardPhase {
@@ -63,7 +63,7 @@ export class HazardView {
     this.floor.position.set(this.lane.x, this.lane.y);
     this.floor.rotation = this.angle;
     const swimmersSafe = def.immuneTags.some((tag) => tag.startsWith("trait.water"));
-    this.actor.addChild(!this.moves ? lantern(along) : swimmersSafe ? wave(along, across) : vehicle(along, across));
+    this.actor.addChild(hazardActor(this.moves, swimmersSafe, along, across));
     this.actor.rotation = this.moves ? this.angle : 0;
   }
 
@@ -76,44 +76,57 @@ export class HazardView {
     floor.clear();
     floor.alpha = 1;
     if (stage === "idle") return;
-
-    if (stage === "recovery") {
-      floor.alpha = Math.max(0, 1 - progress * 2.5);
-      if (this.moves) {
-        // Skid marks.
-        for (const side of [-0.55, 0.55]) dashes(floor, [{ x: -lane.along, y: side * lane.across }, { x: lane.along, y: side * lane.across }], 70, 22);
-        floor.stroke({ width: 14, color: COLORS.ink, alpha: 0.28 });
-      } else floor.circle(0, 0, lane.along * 0.8).fill({ color: COLORS.ink, alpha: 0.3 });
-      return;
-    }
+    if (stage === "recovery") return this.drawRecovery(progress);
 
     const blink = calm ? 1 : 0.72 + 0.28 * Math.sin(time * 14);
     const outline = this.moves ? boxPoints(lane.along, lane.across - 4) : ellipsePoints(lane.along - 4);
     const trace = () => (this.moves ? floor.rect(-lane.along, -lane.across, 2 * lane.along, 2 * lane.across) : floor.circle(0, 0, lane.along));
     trace().fill({ color: COLORS.warning, alpha: (stage === "warning" ? 0.34 : 0.2) * blink });
-    if (stage === "warning") {
-      // Fills up as the strike gets closer.
-      if (this.moves) {
-        floor.rect(-lane.along, -lane.across, 2 * lane.along * progress, 2 * lane.across).fill({ color: COLORS.warning, alpha: 0.4 });
-        for (let x = -lane.along + 70; x < lane.along; x += 150) {
-          floor.moveTo(x - 24, -34).lineTo(x + 12, 0).lineTo(x - 24, 34);
-        }
-        floor.stroke({ width: 13, color: COLORS.ink, alpha: 0.55, cap: "round", join: "round" });
-      } else floor.circle(0, 0, lane.along * progress).fill({ color: COLORS.warning, alpha: 0.45 });
-    }
+    if (stage === "warning") this.drawCountdown(progress);
     dashes(floor, outline, 34, 20, calm ? 0 : time * 60).stroke({ width: 13, color: COLORS.ink });
     dashes(floor, outline, 34, 20, calm ? 0 : time * 60).stroke({ width: 7, color: COLORS.warning });
-
-    if (!this.moves) {
-      // It drops out of the sky over the last third of the warning and bursts where it lands.
-      const fall = stage === "active" ? 1 : Math.max(0, progress * 3 - 2);
-      this.actor.visible = fall > 0;
-      this.actor.y = phase.y * unit - (1 - fall * fall) * 900;
-      this.actor.alpha = stage === "active" ? Math.max(0, 1 - progress * 3) : 1;
-      this.actor.scale.set(stage === "active" ? 1 + progress : 1);
-      if (stage === "active") burst(floor, lane.along * (0.7 + 0.5 * Math.min(1, progress * 4)), COLORS.marigold, 14);
-    }
+    if (!this.moves) this.drawDrop(phase);
   }
+
+  private drawRecovery(progress: number): void {
+    const { floor, lane } = this;
+    floor.alpha = Math.max(0, 1 - progress * 2.5);
+    if (this.moves) {
+      // Skid marks.
+      for (const side of [-0.55, 0.55]) dashes(floor, [{ x: -lane.along, y: side * lane.across }, { x: lane.along, y: side * lane.across }], 70, 22);
+      floor.stroke({ width: 14, color: COLORS.ink, alpha: 0.28 });
+    } else floor.circle(0, 0, lane.along * 0.8).fill({ color: COLORS.ink, alpha: 0.3 });
+  }
+
+  /** Fills up as the strike gets closer. */
+  private drawCountdown(progress: number): void {
+    const { floor, lane } = this;
+    if (!this.moves) {
+      floor.circle(0, 0, lane.along * progress).fill({ color: COLORS.warning, alpha: 0.45 });
+      return;
+    }
+    floor.rect(-lane.along, -lane.across, 2 * lane.along * progress, 2 * lane.across).fill({ color: COLORS.warning, alpha: 0.4 });
+    for (let x = -lane.along + 70; x < lane.along; x += 150) {
+      floor.moveTo(x - 24, -34).lineTo(x + 12, 0).lineTo(x - 24, 34);
+    }
+    floor.stroke({ width: 13, color: COLORS.ink, alpha: 0.55, cap: "round", join: "round" });
+  }
+
+  /** It drops out of the sky over the last third of the warning and bursts where it lands. */
+  private drawDrop({ progress, stage, y }: HazardPhase): void {
+    const fall = stage === "active" ? 1 : Math.max(0, progress * 3 - 2);
+    this.actor.visible = fall > 0;
+    this.actor.y = y * this.unit - (1 - fall * fall) * 900;
+    this.actor.alpha = stage === "active" ? Math.max(0, 1 - progress * 3) : 1;
+    this.actor.scale.set(stage === "active" ? 1 + progress : 1);
+    if (stage === "active") burst(this.floor, this.lane.along * (0.7 + 0.5 * Math.min(1, progress * 4)), COLORS.marigold, 14);
+  }
+}
+
+/** Something that stays put is a lantern; something that travels is a wave if swimmers are immune to it, else a vehicle. */
+function hazardActor(moves: boolean, swimmersSafe: boolean, along: number, across: number): Graphics {
+  if (!moves) return lantern(along);
+  return swimmersSafe ? wave(along, across) : vehicle(along, across);
 }
 
 /** A shared pickup seen from above, driving toward +x. */

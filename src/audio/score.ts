@@ -29,6 +29,53 @@ const CAST_SOUNDS: Record<Delivery, ((ability: AbilityDef) => SoundName) | null>
   trail: null,
 };
 
+const cue = (sound: SoundName, amount = 1): Cue => ({ sound, amount });
+const cueIf = (heard: boolean, sound: SoundName, amount = 1): Cue | undefined => (heard ? cue(sound, amount) : undefined);
+
+/** A cast is heard only for a showpiece: a reaction such as a rage stack goes off too often to be heard every time. */
+function castCue(abilityId: string, abilities: readonly AbilityDef[]): Cue | undefined {
+  const ability = abilities.find(({ id }) => id === abilityId);
+  if (!ability || !isShowpiece(ability)) return undefined;
+  const sound = CAST_SOUNDS[ability.delivery.kind]?.(ability);
+  return sound ? cue(sound) : undefined;
+}
+
+/** The one sound an event makes, if any. */
+function cueOfEvent(event: SimulationEvent, abilities: readonly AbilityDef[], isFighter: (entityId: number) => boolean): Cue | undefined {
+  switch (event.type) {
+    case "BODY_COLLISION":
+    case "WALL_BOUNCE": {
+      const amount = force(event.speed);
+      return cueIf(amount > 0, event.type === "BODY_COLLISION" ? "bonk" : "knock", amount);
+    }
+    case "WALL_SLAM":
+      return cue("slam", force(event.speed));
+    case "PINBALL_BOUNCE":
+      return cueIf(event.chain >= 2, "pinball", event.chain);
+    case "ABILITY_TELEGRAPH":
+      return cueIf(event.cinematic, "charge", event.ticks / 60);
+    case "ABILITY_CAST":
+      return castCue(event.abilityId, abilities);
+    case "DODGE":
+      return cue("dodge");
+    case "PURGE":
+      return cueIf(event.count >= 1, "purge");
+    case "BLINK":
+      return cue("blink");
+    case "PROP_SHATTER":
+      return cue("shatter");
+    case "HAZARD_STAGE":
+      // docs/05 §1: a hazard warns with a sound as well as the floor marking.
+      return cueIf(event.stage === "warning", "alarm");
+    case "KO":
+      return cueIf(isFighter(event.entityId), "ko");
+    case "MATCH_END":
+      return cue("finish", event.winnerTeamId === null ? 0 : 1);
+    default:
+      return undefined;
+  }
+}
+
 /**
  * The sounds of one tick. A tick plays each sound once at most, as strongly as its strongest event: eight fighters
  * piling into each other make one bump, not twenty.
@@ -37,55 +84,9 @@ const CAST_SOUNDS: Record<Delivery, ((ability: AbilityDef) => SoundName) | null>
  */
 export function cuesOf(events: readonly SimulationEvent[], abilities: readonly AbilityDef[], isFighter: (entityId: number) => boolean): Cue[] {
   const loudest = new Map<SoundName, number>();
-  const add = (sound: SoundName, amount = 1) => loudest.set(sound, Math.max(amount, loudest.get(sound) ?? -Infinity));
-
   for (const event of events) {
-    switch (event.type) {
-      case "BODY_COLLISION":
-      case "WALL_BOUNCE": {
-        const amount = force(event.speed);
-        if (amount > 0) add(event.type === "BODY_COLLISION" ? "bonk" : "knock", amount);
-        break;
-      }
-      case "WALL_SLAM":
-        add("slam", force(event.speed));
-        break;
-      case "PINBALL_BOUNCE":
-        if (event.chain >= 2) add("pinball", event.chain);
-        break;
-      case "ABILITY_TELEGRAPH":
-        if (event.cinematic) add("charge", event.ticks / 60);
-        break;
-      case "ABILITY_CAST": {
-        const ability = abilities.find(({ id }) => id === event.abilityId);
-        // A reaction such as a rage stack goes off too often to be heard every time.
-        const sound = ability && isShowpiece(ability) ? CAST_SOUNDS[ability.delivery.kind]?.(ability) : undefined;
-        if (sound) add(sound);
-        break;
-      }
-      case "DODGE":
-        add("dodge");
-        break;
-      case "PURGE":
-        if (event.count >= 1) add("purge");
-        break;
-      case "BLINK":
-        add("blink");
-        break;
-      case "PROP_SHATTER":
-        add("shatter");
-        break;
-      case "HAZARD_STAGE":
-        // docs/05 §1: a hazard warns with a sound as well as the floor marking.
-        if (event.stage === "warning") add("alarm");
-        break;
-      case "KO":
-        if (isFighter(event.entityId)) add("ko");
-        break;
-      case "MATCH_END":
-        add("finish", event.winnerTeamId === null ? 0 : 1);
-        break;
-    }
+    const heard = cueOfEvent(event, abilities, isFighter);
+    if (heard) loudest.set(heard.sound, Math.max(heard.amount, loudest.get(heard.sound) ?? -Infinity));
   }
   return [...loudest].map(([sound, amount]) => ({ sound, amount }));
 }

@@ -152,38 +152,18 @@ function drawZone({ collider, tag }: Zone, unit: number): Container {
 
   switch (tag) {
     case "zone.road":
-      dashes(g, [{ x: 0, y: -along }, { x: 0, y: along }], 52, 40, 26).stroke({ width: 12, color: mark });
-      for (const side of [-1, 1]) g.moveTo(side * (across - 10), -along).lineTo(side * (across - 10), along);
-      g.stroke({ width: 5, color: mark });
-      for (const end of [-1, 1]) for (let i = -3; i <= 3; i++) g.rect(i * across * 0.25 - 12, end * along * 0.72 - 34, 24, 68);
-      g.fill(mark);
+      markRoad(g, along, across, mark);
       break;
     case "zone.alley":
-      for (let row = -Math.ceil(along / 56); row <= along / 56; row++) {
-        g.moveTo(-across, row * 56).lineTo(across, row * 56);
-        for (let x = -across + (row % 2 === 0 ? 42 : 84); x < across; x += 84) g.moveTo(x, row * 56).lineTo(x, (row + 1) * 56);
-      }
-      g.stroke({ width: 3, color: mark, alpha: 0.6 });
-      g.circle(0, 0, 38).fill(fill).stroke(stroke);
-      for (const x of [-18, 0, 18]) g.moveTo(x, -22).lineTo(x, 22);
-      g.stroke(stroke);
+      markAlley(g, along, across, fill, mark, stroke);
       break;
     case "zone.temple":
-      // Fairground bunting along the middle.
-      g.moveTo(0, -along).lineTo(0, along).stroke({ width: 4, color: mark });
-      for (let y = -along + 24, side = 1; y < along - 24; y += 56, side = -side) g.poly([0, y, 0, y + 40, side * 34, y + 20]);
-      g.fill(mark);
+      markTemple(g, along, mark);
       break;
     case "zone.water":
       // Waves stay level whichever way the pond lies, and only where a whole one fits between the banks.
       g.rotation = -view.rotation;
-      for (let row = 0, y = -along + 46; y < along; row++, y += 62) {
-        for (let x = -along + (row % 2 === 0 ? 40 : 98); x < along; x += 116) {
-          const bank = (dx: number) => nearestSurface(collider, collider.x + (x + dx) / unit, collider.y + y / unit).distance * unit;
-          if (Math.max(bank(-24), bank(24)) > -22) continue;
-          g.moveTo(x - 24, y).quadraticCurveTo(x - 12, y - 14, x, y).quadraticCurveTo(x + 12, y + 14, x + 24, y);
-        }
-      }
+      markWater(g, collider, unit, along);
       base.stroke({ width: 8, color: mark });
       g.stroke(stroke);
       break;
@@ -192,4 +172,43 @@ function drawZone({ collider, tag }: Zone, unit: number): Container {
   }
   view.addChild(base, g);
   return view;
+}
+
+type MarkStroke = { readonly width: 5; readonly color: string; readonly cap: "round"; readonly join: "round" };
+
+function markRoad(g: Graphics, along: number, across: number, mark: string): void {
+  dashes(g, [{ x: 0, y: -along }, { x: 0, y: along }], 52, 40, 26).stroke({ width: 12, color: mark });
+  for (const side of [-1, 1]) g.moveTo(side * (across - 10), -along).lineTo(side * (across - 10), along);
+  g.stroke({ width: 5, color: mark });
+  for (const end of [-1, 1]) for (let i = -3; i <= 3; i++) g.rect(i * across * 0.25 - 12, end * along * 0.72 - 34, 24, 68);
+  g.fill(mark);
+}
+
+function markAlley(g: Graphics, along: number, across: number, fill: string, mark: string, stroke: MarkStroke): void {
+  for (let row = -Math.ceil(along / 56); row <= along / 56; row++) {
+    g.moveTo(-across, row * 56).lineTo(across, row * 56);
+    for (let x = -across + (row % 2 === 0 ? 42 : 84); x < across; x += 84) g.moveTo(x, row * 56).lineTo(x, (row + 1) * 56);
+  }
+  g.stroke({ width: 3, color: mark, alpha: 0.6 });
+  g.circle(0, 0, 38).fill(fill).stroke(stroke);
+  for (const x of [-18, 0, 18]) g.moveTo(x, -22).lineTo(x, 22);
+  g.stroke(stroke);
+}
+
+/** Fairground bunting along the middle. */
+function markTemple(g: Graphics, along: number, mark: string): void {
+  g.moveTo(0, -along).lineTo(0, along).stroke({ width: 4, color: mark });
+  for (let y = -along + 24, side = 1; y < along - 24; y += 56, side = -side) g.poly([0, y, 0, y + 40, side * 34, y + 20]);
+  g.fill(mark);
+}
+
+/** Traces the waves; the caller strokes them. */
+function markWater(g: Graphics, collider: Zone["collider"], unit: number, along: number): void {
+  for (let row = 0, y = -along + 46; y < along; row++, y += 62) {
+    for (let x = -along + (row % 2 === 0 ? 40 : 98); x < along; x += 116) {
+      const bank = (dx: number) => nearestSurface(collider, collider.x + (x + dx) / unit, collider.y + y / unit).distance * unit;
+      if (Math.max(bank(-24), bank(24)) > -22) continue;
+      g.moveTo(x - 24, y).quadraticCurveTo(x - 12, y - 14, x, y).quadraticCurveTo(x + 12, y + 14, x + 24, y);
+    }
+  }
 }

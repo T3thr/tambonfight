@@ -1,11 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { nearestSurface, pathTouches, sweepCircle, type Collider } from "../src/core/math/geometry";
-import { createRng, nextFloat, nextInt, nextSigned } from "../src/core/math/random";
+import { createRng, nextFloat, nextInt, nextSigned, type Rng } from "../src/core/math/random";
 import { cosStep, sinStep } from "../src/core/math/trig";
 
 const circle: Collider = { x: 0, y: 0, ux: 1, uy: 0, hw: 0, hh: 0, r: 0.5 };
 const wall: Collider = { x: 0, y: 0, ux: 1, uy: 0, hw: 0.05, hh: 2, r: 0 };
 const roundedBox: Collider = { x: 0, y: 0, ux: 1, uy: 0, hw: 0.8, hh: 0.4, r: 0.2 };
+
+/** A circle (kind 0), capsule (1) or rounded box (2) at a random angle. Draws from `rng` in a fixed order. */
+function randomCollider(rng: Rng, kind: number): Collider {
+  const axis = nextInt(rng, 0, 1023);
+  return {
+    x: nextSigned(rng),
+    y: nextSigned(rng),
+    ux: cosStep(axis),
+    uy: sinStep(axis),
+    hw: kind === 0 ? 0 : nextFloat(rng) * 1.5,
+    hh: kind === 2 ? nextFloat(rng) : 0,
+    r: kind === 2 ? nextFloat(rng) * 0.4 : 0.05 + nextFloat(rng),
+  };
+}
 
 describe("sweepCircle", () => {
   it("stops a circle at the near face of a wall far thinner than its step", () => {
@@ -30,17 +44,7 @@ describe("sweepCircle", () => {
     let hits = 0;
     let misses = 0;
     for (let trial = 0; trial < 4000; trial++) {
-      const axis = nextInt(rng, 0, 1023);
-      const kind = trial % 3;
-      const c: Collider = {
-        x: nextSigned(rng),
-        y: nextSigned(rng),
-        ux: cosStep(axis),
-        uy: sinStep(axis),
-        hw: kind === 0 ? 0 : nextFloat(rng) * 1.5,
-        hh: kind === 2 ? nextFloat(rng) : 0,
-        r: kind === 2 ? nextFloat(rng) * 0.4 : 0.05 + nextFloat(rng),
-      };
+      const c = randomCollider(rng, trial % 3);
       const radius = trial % 5 === 0 ? 0 : nextFloat(rng) * 0.6;
       const [px, py] = [nextSigned(rng) * 4, nextSigned(rng) * 4];
       if (nearestSurface(c, px, py).distance <= radius) continue;
