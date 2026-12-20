@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import "@fontsource/kanit/400.css";
 import "@fontsource/kanit/700.css";
+import "@fontsource/kanit/900.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "ตำบลไฟต์ · TambonFight",
   description: "ศึกรวมตัวตึงประจำตำบล จับลงสนามแล้วให้ฟิสิกส์ตัดสิน",
+  icons: "/sprites/fighters/temple_dog/idle.png",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="th">
-      <body className="bg-ink font-sans text-white antialiased">{children}</body>
+      <body className="bg-asphalt font-sans text-paper antialiased">{children}</body>
     </html>
   );
 }

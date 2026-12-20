@@ -106,38 +106,49 @@ function allowedTicks(unit: Unit, def: StatusDef, base: number, { hardCc }: Stat
 
 /* ─── Time ─────────────────────────────────────────────────── */
 
-/** Advance every timer by a tick and drop what has run out. */
-export function tickStatuses(unit: Unit, { hardCc }: StatusRules): void {
+/** Advance every timer by a tick and drop what has run out. Returns the status id of each instance dropped. */
+export function tickStatuses(unit: Unit, { hardCc }: StatusRules): string[] {
   const { control } = unit;
   const wasHeld = isUnderHardCc(unit);
   // Both limits run from the end of the control, so they stay full for as long as it is on.
   control.tauntCooldown = tauntedBy(unit) === null ? Math.max(0, control.tauntCooldown - 1) : TAUNT_COOLDOWN_TICKS;
   control.immuneTicks = Math.max(0, control.immuneTicks - 1);
 
-  unit.statuses = unit.statuses.filter((status) => status.ticksLeft === null || --status.ticksLeft > 0);
+  const expired = drop(unit, (status) => status.ticksLeft !== null && --status.ticksLeft <= 0);
 
   if (wasHeld) control.hardWindowTicks = hardCc.windowTicks;
-  if (control.hardCount === 0 || isUnderHardCc(unit)) return;
+  if (control.hardCount === 0 || isUnderHardCc(unit)) return expired;
   if (control.hardCount >= hardCc.durationFactors.length) {
     control.immuneTicks = hardCc.immuneTicks;
     control.hardCount = 0;
   } else if (!wasHeld && --control.hardWindowTicks <= 0) {
     control.hardCount = 0;
   }
+  return expired;
 }
 
 /* ─── Removing ─────────────────────────────────────────────── */
 
+/** Take off every instance `ends` picks. Asks once about each, and returns their status ids. */
+function drop(unit: Unit, ends: (status: ActiveStatus) => boolean): string[] {
+  const dropped: string[] = [];
+  unit.statuses = unit.statuses.filter((status) => {
+    if (!ends(status)) return true;
+    dropped.push(status.def.id);
+    return false;
+  });
+  return dropped;
+}
+
 /** Strip every status matching any of `matchTags`, if the unit carries all of `requireTags`. Returns how many. */
 export function purge(unit: Unit, matchTags: readonly string[], requireTags: readonly string[]): number {
   if (!hasAllTags(liveTags(unit), requireTags)) return 0;
-  const before = unit.statuses.length;
-  unit.statuses = unit.statuses.filter((status) => !matchTags.some((rule) => hasTag(status.def.tags, rule)));
-  return before - unit.statuses.length;
+  return drop(unit, (status) => matchTags.some((rule) => hasTag(status.def.tags, rule))).length;
 }
 
-export function consumeOnHit(unit: Unit): void {
-  unit.statuses = unit.statuses.filter((status) => !status.def.consumeOnHit);
+/** Use up what lasts until the next hit. Returns the status id of each instance spent. */
+export function consumeOnHit(unit: Unit): string[] {
+  return drop(unit, (status) => status.def.consumeOnHit === true);
 }
 
 /* ─── Reading ──────────────────────────────────────────────── */

@@ -8,10 +8,10 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 | :--- | :--- | :--- |
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
 | **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Done (`v0.2.0-m2`) |
-| **M3** | PixiJS arena, sticker fighters, arcade intro | Next |
+| **M3** | PixiJS arena, sticker fighters, arcade intro | Arena in review, intro next |
 | **M4** | Clip studio and MP4 export | Planned |
 
-There is no playable screen yet, only the headless engine and its tests.
+`/arena` is a test bench: pick a mode, map, ruleset, seed and fighters, then play, pause or step through the match. The fighter art is a placeholder.
 
 ## Quickstart
 
@@ -21,6 +21,8 @@ Needs Node 22.12 or newer (`nvm use` picks it up from `.nvmrc`).
 npm ci
 npm run dev
 ```
+
+Then open `http://localhost:3000/arena`.
 
 ## Verify
 

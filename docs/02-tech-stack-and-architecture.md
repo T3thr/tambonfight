@@ -77,7 +77,7 @@ Reference repo: `../animal-ball-fight` (treat as read-only inspiration — **bui
 tambonfight/
 ├── docs/                          # Canonical specs (this folder)
 ├── public/
-│   ├── sprites/fighters/<id>/     # AI PNG sticker sprites (idle, hit, skill, win, ko)
+│   ├── sprites/fighters/<id>/     # PNG sticker sprites (idle, charge, hit, skill, win, ko), see asset-pipeline.md
 │   ├── audio/                     # SFX (gong, wheel tick, bonk, shotgun, UFO beam, KO)
 │   └── maps/                      # Optional background decals
 ├── src/

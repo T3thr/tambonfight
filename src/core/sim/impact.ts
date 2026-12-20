@@ -33,8 +33,10 @@ export function queueDamage(
   amount: number,
   cause: DamageCause,
   sourceId: number | null,
+  abilityId?: string,
 ): void {
-  if (amount > 0) state.pendingDamage.push({ entityId: target.entityId, sourceId, cause, amount });
+  if (amount <= 0) return;
+  state.pendingDamage.push({ entityId: target.entityId, sourceId, cause, amount, ...(abilityId && { abilityId }) });
 }
 
 /** Its own pace, with every buff and slow. */

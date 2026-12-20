@@ -6,6 +6,20 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
+`ENGINE_VERSION` stays `"1.2.0"`, and every golden digest is the same: the new events are not part of the checksum.
+
+### Added
+
+- Events for the renderer: `PROJECTILE_SPAWN`, `STATUS_EXPIRED`, `FIELD_SPAWN` and `FIELD_EXPIRE`. `DAMAGE` names the ability behind a hit in `abilityId`.
+- Sticker contract in `docs/asset-pipeline.md`, 48 placeholder stickers drawn by `npm run stickers`, and a test that holds any replacement art to the contract.
+- `src/render/`: PixiJS v8 arena with a sticker rig, map layers, hazard telegraphs, ability effects, camera shake and hitstop. It only reads the match state.
+- Thai HUD, combo text, winner banner and a TikTok safe-zone guide, as DOM and Canvas 2D over the stage.
+- `/arena`: a test bench for any seeded launch match, with pause, single step and three speeds.
+
+### Changed
+
+- Tests may take 15 seconds each, for slow CI runners.
+
 ## [0.2.0-m2] - 2026-12-20
 
 `ENGINE_VERSION = "1.2.0"`. Seeds from `1.0.0` play out differently, and all golden digests are new.

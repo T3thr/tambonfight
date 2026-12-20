@@ -32,13 +32,13 @@ export function attack(state: MatchState, target: Body, { attackerId, ownerId, b
   const amount = resolveDamage(base, attacker, target, ability);
   if (amount === 0) return true;
 
-  queueDamage(state, target, amount, cause, ownerId);
+  queueDamage(state, target, amount, cause, ownerId, ability?.id);
   const answered = !ability || !isReaction(ability);
   if (answered) raise(state, target.entityId, "on_damaged", attackerId);
   if (attacker) {
     const stolen = Math.floor(amount * share(attacker, "lifesteal", hitTags(attacker, target, ability), ability?.modifiers));
     if (stolen > 0) state.pendingHeals.push({ entityId: attackerId, amount: stolen });
-    consumeOnHit(attacker);
+    reportExpired(state, attacker, consumeOnHit(attacker));
     if (answered) raise(state, attackerId, "on_hit", target.entityId);
   }
   return true;
@@ -98,7 +98,7 @@ function strip(state: MatchState, cast: Cast, target: Body, effect: Extract<Effe
   if (count === 0) return;
   target.immobileTicks = heldTicks(target);
   state.events.push({ type: "PURGE", tick: state.tick, entityId: target.entityId, sourceId: cast.ownerId, count });
-  queueDamage(state, target, count * effect.bonusDamagePerPurged, "ability", cast.ownerId);
+  queueDamage(state, target, count * effect.bonusDamagePerPurged, "ability", cast.ownerId, cast.ability.id);
   raise(state, cast.casterId, "on_dispel", target.entityId);
 }
 
@@ -125,6 +125,10 @@ function giveStatus(state: MatchState, cast: Cast, body: Body, effect: StatusEff
     const ability = byId(state.registry.abilities, overflow.abilityId);
     beginCast(state, body, ability, overflow.telegraphTicks, null, overflow.cinematicBeat);
   }
+}
+
+export function reportExpired(state: MatchState, { entityId }: Body, statusIds: string[]): void {
+  for (const statusId of statusIds) state.events.push({ type: "STATUS_EXPIRED", tick: state.tick, entityId, statusId });
 }
 
 /** Apply a cast's statuses for one side to somebody on the caster's team. */

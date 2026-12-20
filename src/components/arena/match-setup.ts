@@ -1,0 +1,63 @@
+import type { MatchConfig } from "../../core/schema/match";
+import type { MatchContent } from "../../core/sim/match";
+import { loadGameContent } from "../../data/index";
+import { lineupOf, type LineupEntry } from "../../render/lineup";
+
+export const game = loadGameContent();
+
+const DUEL_MAPS = ["soi_and_mainroad_duel", "temple_fair_courtyard_duel", "zoo_lagoon_duel"];
+const SQUAD_MAPS = ["soi_and_mainroad_squad"];
+
+/** Which map goes with which mode: the launch table in docs/05. */
+export const MODES = [
+  { id: "1v1", label: "1v1", fighters: 2, maps: DUEL_MAPS },
+  { id: "2v2", label: "2v2", fighters: 4, maps: DUEL_MAPS },
+  { id: "3v3", label: "3v3", fighters: 6, maps: SQUAD_MAPS },
+  { id: "royale", label: "ตะลุมบอน 8 ตัว", fighters: 8, maps: SQUAD_MAPS },
+] as const;
+type ModeId = (typeof MODES)[number]["id"];
+
+export interface MatchSetup {
+  mode: ModeId;
+  mapId: string;
+  rulesetId: string;
+  seed: string;
+  /** A roster id for each of the 8 slots. A smaller mode uses the first few. Even slots are the left side. */
+  picks: string[];
+}
+
+export const DEFAULT_SETUP: MatchSetup = {
+  mode: "1v1",
+  mapId: "soi_and_mainroad_duel",
+  rulesetId: "chaos_tiktok",
+  seed: "pak-soi-1",
+  picks: ["temple_dog", "ufo_master", "alley_rider", "checkpoint_cop", "bouncy_hippo", "village_chief", "canal_monitor", "bandit_cat"],
+};
+
+export const modeOf = (id: ModeId) => MODES.find((mode) => mode.id === id)!;
+
+/** Change a setup, moving to a map of the right size when the mode asks for one. */
+export function changeSetup(setup: MatchSetup, change: Partial<MatchSetup>): MatchSetup {
+  const next = { ...setup, ...change };
+  const maps: readonly string[] = modeOf(next.mode).maps;
+  return maps.includes(next.mapId) ? next : { ...next, mapId: maps[0]! };
+}
+
+export interface ArenaMatch {
+  config: MatchConfig;
+  content: MatchContent;
+  lineup: LineupEntry[];
+}
+
+export function buildMatch({ mapId, mode, picks, rulesetId, seed }: MatchSetup): ArenaMatch {
+  const map = game.maps.find(({ id }) => id === mapId);
+  const ruleset = game.rulesets.find(({ id }) => id === rulesetId);
+  if (!map || !ruleset) throw new Error(`Unknown map ${mapId} or ruleset ${rulesetId}`);
+  const fighters = picks.slice(0, modeOf(mode).fighters).map((fighterId, slot) => ({
+    fighterId,
+    teamId: mode === "royale" ? slot : slot % 2,
+    spawnSlot: slot,
+  }));
+  const config = { seed, rulesetId, mapId, fighters };
+  return { config, content: { ...game, map, ruleset }, lineup: lineupOf(config, game.roster) };
+}

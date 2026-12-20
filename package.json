@@ -15,11 +15,13 @@
     "test": "vitest run",
     "validate:maps": "tsx scripts/validate-maps.ts",
     "validate:data": "tsx scripts/validate-data.ts",
-    "balance": "tsx scripts/balance-runner.ts"
+    "balance": "tsx scripts/balance-runner.ts",
+    "stickers": "tsx scripts/generate-placeholder-stickers.ts"
   },
   "dependencies": {
     "@fontsource/kanit": "^5.3.1",
     "next": "^16.5.3",
+    "pixi.js": "^8.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -29,6 +31,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",

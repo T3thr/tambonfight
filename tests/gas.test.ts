@@ -969,3 +969,98 @@ describe("stats in play", () => {
     expect(furious.own).toBeCloseTo(calm.own, 9);
   });
 });
+
+/* ─── Events for the renderer ──────────────────────────────── */
+
+describe("presentation events", () => {
+  const expired = (events: SimulationEvent[]) => ofType(events, "STATUS_EXPIRED").map(({ entityId, statusId }) => [entityId, statusId]);
+
+  it("credit a hit to its ability, and leave the field out when there was none", () => {
+    const [state, shooter, target] = stage([[0, 0], [2, 0]]);
+    arm(state, shooter!, "shotgun");
+    const pellets = hits(play(state, 40), "projectile");
+    expect(pellets).toHaveLength(5);
+    expect(new Set(pellets.map((event) => event.abilityId))).toEqual(new Set(["shotgun"]));
+
+    shooter!.abilities = [];
+    place(shooter!, { x: 0, y: 0 }, { x: 0, y: 0 }).immobileTicks = NEVER;
+    place(target!, { x: 1.005, y: 0 }, { x: -3.5, y: 0 });
+    const [bump] = hits(play(state, 5), "contact");
+    expect(bump).toBeDefined();
+    expect(bump).not.toHaveProperty("abilityId");
+  });
+
+  it("credit the bonus damage of a purge to the ability that purged", () => {
+    const [state, warden, visitor] = stage([[0, 0], [1, 1]]);
+    arm(state, warden!, "checkpoint");
+    for (const id of ["hasted", "drunk"]) afflict(visitor!, id);
+    expect(hits(play(state, 25), "ability")).toMatchObject([{ amount: 6, abilityId: "checkpoint" }]);
+  });
+
+  it("announce each projectile where it starts, with the id it keeps", () => {
+    const [state, shooter] = stage([[0, 0], [5, 0]]);
+    arm(state, shooter!, "shotgun");
+    const events = play(state, 40, () => state.projectiles.length > 0);
+    const spawns = ofType(events, "PROJECTILE_SPAWN");
+    expect(spawns.map((event) => event.projectileId)).toEqual(state.projectiles.map((shot) => shot.entityId));
+    expect(spawns).toHaveLength(5);
+    for (const [i, spawn] of spawns.entries()) {
+      expect(spawn).toMatchObject({ ownerId: shooter!.entityId, teamId: 0, abilityId: "shotgun", at: { x: 0, y: 0 }, radius: 0.12 });
+      expect(spawn.velocity).toEqual(state.projectiles[i]!.velocity);
+    }
+
+    const shot = { ownerId: 1, teamId: 0, position: { x: 0, y: 0 }, velocity: { x: 1, y: 0 }, radius: 0.1, damage: 1, impulse: 0, ticksLeft: 9 };
+    launchProjectile(state, shot);
+    expect(ofType(state.events, "PROJECTILE_SPAWN").at(-1)).toMatchObject({ abilityId: null });
+  });
+
+  it("announce a status that runs out on the tick it does, once for each instance", () => {
+    const [state, body] = stage([[0, 0], [8, 0]]);
+    afflict(body!, "stunned");
+    applyStatus(body!, { def: statusOf("bleeding"), stacks: 2, sourceId: 99 }, rules);
+    expect(expired(play(state, 59))).toEqual([]);
+    expect(expired(play(state, 1))).toEqual([[body!.entityId, "stunned"]]);
+    expect(expired(play(state, 59))).toEqual([]);
+    expect(expired(play(state, 1))).toEqual([[body!.entityId, "bleeding"], [body!.entityId, "bleeding"]]);
+    expect(expired(play(state, 60))).toEqual([]);
+  });
+
+  it("announce a status used up by a hit, but not one that was purged", () => {
+    const [state, attacker] = stage([[0, 0], [1.005, 0]]);
+    afflict(attacker!, "revenge");
+    place(attacker!, { x: 0, y: 0 }, { x: 3.5, y: 0 });
+    expect(expired(play(state, 5))).toEqual([[attacker!.entityId, "revenge"]]);
+
+    const [other, warden, visitor] = stage([[0, 0], [1, 1]]);
+    arm(other, warden!, "checkpoint");
+    for (const id of ["hasted", "drunk"]) afflict(visitor!, id);
+    const events = play(other, 25);
+    expect(ofType(events, "PURGE")).toHaveLength(1);
+    expect(expired(events)).toEqual([]);
+  });
+
+  it("announce a deployed zone when it appears and when it goes", () => {
+    const [state, warden] = stage([[3, 1], [-8, -8]]);
+    arm(state, warden!, "checkpoint");
+    const events = play(state, 300);
+    const [spawn, ...more] = ofType(events, "FIELD_SPAWN");
+    const [expiry] = ofType(events, "FIELD_EXPIRE");
+    const zone = { ownerId: warden!.entityId, teamId: 0, abilityId: "checkpoint", at: { x: 3, y: 1 }, radius: 1.4, kind: "zone" };
+    expect(spawn).toMatchObject(zone);
+    expect(expiry).toMatchObject({ ...zone, fieldId: spawn!.fieldId, tick: spawn!.tick + 240 });
+    expect(new Set(more.map((event) => event.fieldId))).not.toContain(spawn!.fieldId);
+  });
+
+  it("announce every node of a trail, and each one's end", () => {
+    const [state, runner] = stage([[-6, 0], [6, 0]]);
+    place(runner!, { x: -6, y: 0 }, { x: 3.5, y: 0 });
+    arm(state, runner!, "cut_in", "slipstream");
+    const events = play(state, 60);
+    runner!.abilities = [];
+    events.push(...play(state, 200));
+    const nodes = ofType(events, "FIELD_SPAWN");
+    expect(nodes.length).toBeGreaterThan(3);
+    expect(new Set(nodes.map(({ abilityId, kind }) => `${abilityId} ${kind}`))).toEqual(new Set(["slipstream trail"]));
+    expect(ofType(events, "FIELD_EXPIRE").map((event) => event.fieldId)).toEqual(nodes.map((event) => event.fieldId));
+  });
+});

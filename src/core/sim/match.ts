@@ -12,6 +12,7 @@ import type { MatchConfig } from "../schema/match";
 import type { RosterEntry } from "../schema/roster";
 import type { RulesetConfig } from "../schema/ruleset";
 import { castAbilities, refreshStats } from "./casting";
+import { reportExpired } from "./combat";
 import {
   CHECKSUM_INTERVAL_TICKS,
   CONTACT_REARM_TICKS,
@@ -168,7 +169,7 @@ export function stepMatch(state: MatchState): void {
 
 function tickTimers(state: MatchState, body: Body): void {
   body.path = [body.position];
-  tickStatuses(body, state.ruleset);
+  reportExpired(state, body, tickStatuses(body, state.ruleset));
   if (body.guard && --body.guard.ticksLeft <= 0) body.guard = null;
   if (body.contactCooldown > 0) body.contactCooldown -= 1;
   if (body.immobileTicks > 0) body.immobileTicks -= 1;

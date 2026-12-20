@@ -8,8 +8,11 @@ import type { Body, MatchState, Projectile } from "./types";
 type Shot = Omit<Projectile, "entityId" | "cast"> & Partial<Pick<Projectile, "cast">>;
 
 export function launchProjectile(state: MatchState, shot: Shot): Projectile {
-  const projectile = { cast: null, ...shot, entityId: state.nextEntityId++ };
+  const projectile: Projectile = { cast: null, ...shot, entityId: state.nextEntityId++ };
   state.projectiles.push(projectile);
+  const { cast, entityId: projectileId, ownerId, position: at, radius, teamId, velocity } = projectile;
+  const abilityId = cast?.ability.id ?? null;
+  state.events.push({ type: "PROJECTILE_SPAWN", tick: state.tick, projectileId, ownerId, teamId, abilityId, at, velocity, radius });
   return projectile;
 }
 

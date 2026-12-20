@@ -1,0 +1,103 @@
+# Asset Pipeline: Fighter Stickers
+
+The contract for every fighter image, placeholder or final. The renderer knows only this page, so an art pack that follows it replaces the placeholders file for file, with no code change.
+
+Why stickers and not balls: [01 — Visual Character Representation](./01-vision-and-roster.md#visual-character-representation-critical).
+
+## 1. Files
+
+```text
+public/sprites/fighters/<id>/<state>.png
+```
+
+- `<id>` is the roster id in `src/data/roster/*.json`.
+- 8 fighters × 6 states = 48 files. A missing file is an error, not a fallback.
+
+| State | When the arena shows it | What the picture has to say |
+| :--- | :--- | :--- |
+| `idle` | Moving around with nothing going on | Who this is, in a tenth of a second |
+| `charge` | An ability's telegraph is showing | Winding up: braced, teeth gritted |
+| `hit` | Just took a hit, or is stunned | Ouch: eyes shut, thrown back |
+| `skill` | Just cast an ability | The signature move at its peak |
+| `win` | Its team has won | Proud and happy |
+| `ko` | Knocked out | Flat on its back, crossed eyes |
+
+## 2. Canvas and Framing
+
+| Rule | Value |
+| :--- | :--- |
+| Format | PNG, 8-bit RGBA, transparent background, sRGB |
+| Canvas | `512 × 512` |
+| Transparent margin | At least `32px` on all four sides, marks such as stars and sweat included |
+| Ground line | `y = 440`. Feet, wheels or landing gear rest on it. In `win` a character may jump off it |
+| Pivot | `(256, 440)`: the renderer turns, squashes and places the sticker about this point, and puts the shadow under it |
+| Facing | Right. The renderer flips the image for a fighter moving left |
+| Outline | One closed contour in `#141418`, `16–20px` thick, all the way around |
+| Size | The same scale in all six states. A character must not grow or shrink with its mood |
+
+- **Never crop to a circle,** and do not draw the character inside a ball, badge or frame. The circle is the hitbox and stays invisible.
+- **No white die-cut border, shadow or glow in the file.** The renderer adds the team-colored edge, the white hit pop and the ground shadow from the image's own alpha.
+- **No lettering.** The image is mirrored half of the time, and Thai text belongs to the DOM and Canvas 2D overlay.
+- **No half-transparent areas** beyond the anti-aliased edge: they turn grey when the sticker flashes white.
+
+The renderer scales the whole canvas from the fighter's hitbox radius. A character that fills less of its canvas looks smaller in the arena.
+
+## 3. Launch Roster Brief
+
+Each needs its own silhouette. Filled in black, all eight must still be told apart.
+
+| ID | Silhouette | Props |
+| :--- | :--- | :--- |
+| `temple_dog` | Four legs, curled tail, one ear up and one down | Enamel bowl as a helmet, red collar with a bell |
+| `bandit_cat` | Slim and upright, tall ears, long S-shaped tail | Bandit mask, checked scarf, stolen mackerel |
+| `ufo_master` | Wide saucer, pear-shaped alien head | Gold stage jacket, oversized wooden mallet |
+| `bouncy_hippo` | Low loaf of a body, huge snout | Pink plastic water dipper on its head |
+| `checkpoint_cop` | Round belly, peaked cap | Traffic baton, rubber cone, dark glasses |
+| `village_chief` | Very wide hat brim, gun held across | Checked waist cloth, white moustache, short shotgun |
+| `alley_rider` | Two wheels and a big round helmet | Orange vest, small scooter |
+| `canal_monitor` | Long low body, raised neck, thick tail | Gold chain, pond weed on its head, forked tongue |
+
+## 4. Summons and Decoys
+
+They have no files of their own. The renderer draws them from their owner's stickers, and tags and data decide how:
+
+| Unit | Recognized by | Look |
+| :--- | :--- | :--- |
+| Pack clone | Carries its owner's tags | Owner's sticker at its own hitbox size, darkened to a shadow |
+| Bodyguard | `trait.protector` | Owner's sticker at its own hitbox size, with a small shield at its feet |
+| Decoy | `summon.decoy` | Owner's sticker at full size, pale and see-through, with a dashed ring at its feet |
+
+- A summon is always smaller than its owner. Only a decoy matches it, because it is meant to fool the eye for a moment.
+- Every unit keeps its team's edge color.
+- A promoted summon shows one pip per rank.
+
+## 5. Safe Parody Check
+
+Go through this list for every image before it is merged. One "no" sends it back. Policy: [01 — Safe Parody](./01-vision-and-roster.md#safe-parody-100-policy).
+
+- [ ] Nobody could name a real person from the face, hair, clothes or pose, and no photo of one was used as a source or a prompt.
+- [ ] No animal is a portrait of a famous real one. The hippo is a type, not a celebrity.
+- [ ] No real temple, zoo, park or building can be recognized.
+- [ ] No logo, brand, plate number, unit badge or rank insignia, real or nearly real. The cop's star and the rider's vest stay blank and generic.
+- [ ] No religious figure, statue, amulet, robe or ritual object. `ufo_master` wears a show jacket and flies a saucer, and nothing about it reads as a monk.
+- [ ] No flag or national emblem, even by accident: check plain circles and stripes.
+- [ ] Nobody is mocked for their body, accent, job or faith. The joke is the situation.
+- [ ] The shotgun stays a cartoon prop: no real model, no blood, no aiming at the viewer.
+
+## 6. Check the Files
+
+```bash
+npx vitest run tests/stickers.test.ts
+```
+
+It opens every file and checks the format, size, margin, ground line, outline and that no two states are the same picture. It cannot judge likeness or taste. Section 5 is for a person.
+
+## 7. Placeholders
+
+The current 48 files are drawn by code in [scripts/stickers/](../scripts/stickers/fighters.ts):
+
+```bash
+npm run stickers
+```
+
+The script overwrites `public/sprites/fighters/`. Once the art pack has landed, delete the script and its folder so that nobody overwrites the real art.

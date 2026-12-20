@@ -1,7 +1,58 @@
 @import "tailwindcss";
 
+/* The colors repeat src/render/theme.ts. tests/hud.test.ts fails when the two drift apart. */
 @theme {
   --font-sans: "Kanit", sans-serif;
   --color-ink: #141418;
+  --color-asphalt: #2b2d35;
+  --color-paper: #f6f1e6;
+  --color-vermilion: #e03a32;
+  --color-cobalt: #2563eb;
   --color-marigold: #ffb020;
+  /* Between paper and ink: an empty bar, and text that may stay in the background. */
+  --color-putty: #d8d1c1;
+  --color-pencil: #5c5a55;
+
+  --shadow-hard-sm: 3px 3px 0 var(--color-ink);
+  --shadow-hard: 6px 6px 0 var(--color-ink);
+
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-banner: banner 260ms var(--ease-snap) 700ms backwards;
+
+  @keyframes banner {
+    from {
+      opacity: 0;
+      transform: translateX(-60px) rotate(-3deg);
+    }
+  }
+}
+
+/* The painted curb of a Thai street, as around the arena. */
+@utility curb {
+  background: repeating-linear-gradient(90deg, var(--color-paper) 0 24px, var(--color-ink) 24px 48px);
+  border-block: 2px solid var(--color-ink);
+}
+
+/* Flat dots in one color: the only texture, kept for the banner. */
+@utility halftone {
+  background-image: radial-gradient(circle, rgb(20 20 24 / 0.22) 4px, transparent 4.5px);
+  background-size: 18px 18px;
+}
+
+@utility focus-ring {
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
 }

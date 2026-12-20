@@ -1,0 +1,55 @@
+import { readdirSync } from "node:fs";
+import sharp from "sharp";
+import { describe, expect, it } from "vitest";
+import { loadGameContent } from "../src/data/index";
+
+/** The contract in docs/asset-pipeline.md. Placeholders and the final art pack have to pass the same checks. */
+const ROOT = "public/sprites/fighters";
+const STATES = ["idle", "charge", "hit", "skill", "win", "ko"];
+const SIZE = 512;
+const MARGIN = 32;
+const GROUND = 440;
+
+const { roster } = loadGameContent();
+
+it("has a folder for every fighter, with the six states and nothing else", () => {
+  expect(readdirSync(ROOT).filter((name) => !name.startsWith(".")).sort()).toEqual(roster.map(({ id }) => id).sort());
+  for (const { id } of roster) {
+    expect(readdirSync(`${ROOT}/${id}`).sort()).toEqual(STATES.map((state) => `${state}.png`).sort());
+  }
+});
+
+describe.each(roster.map(({ id }) => id))("%s", (id) => {
+  it("follows the sticker contract in every state", async () => {
+    const pictures = new Set<string>();
+    for (const state of STATES) {
+      const image = sharp(`${ROOT}/${id}/${state}.png`);
+      expect(await image.metadata(), state).toMatchObject({ format: "png", width: SIZE, height: SIZE, channels: 4, depth: "uchar" });
+      const pixels = await image.raw().toBuffer();
+      pictures.add(pixels.toString("base64"));
+
+      const alpha = (x: number, y: number) => pixels[(y * SIZE + x) * 4 + 3]!;
+      const box = { left: SIZE, right: 0, top: SIZE, bottom: 0 };
+      let [edge, inked] = [0, 0];
+      for (let y = 1; y < SIZE - 1; y++) {
+        for (let x = 1; x < SIZE - 1; x++) {
+          if (alpha(x, y) === 0) continue;
+          box.left = Math.min(box.left, x);
+          box.right = Math.max(box.right, x);
+          box.top = Math.min(box.top, y);
+          box.bottom = Math.max(box.bottom, y);
+          if (alpha(x, y) < 250 || ![alpha(x - 1, y), alpha(x + 1, y), alpha(x, y - 1), alpha(x, y + 1)].some((a) => a < 250)) continue;
+          edge += 1;
+          const [r, g, b] = pixels.subarray((y * SIZE + x) * 4);
+          if (Math.max(r!, g!, b!) < 70) inked += 1;
+        }
+      }
+      expect(Math.min(box.left, box.top, SIZE - 1 - box.right, SIZE - 1 - box.bottom), `${state} margin`).toBeGreaterThanOrEqual(MARGIN);
+      // In the air only when it has won.
+      expect(box.bottom, `${state} ground line`).toBeLessThan(GROUND + 30);
+      if (state !== "win") expect(box.bottom, `${state} ground line`).toBeGreaterThan(GROUND - 20);
+      expect(inked / edge, `${state} ink outline`).toBeGreaterThan(0.9);
+    }
+    expect(pictures.size).toBe(STATES.length);
+  });
+});
