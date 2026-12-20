@@ -26,7 +26,7 @@ export interface Unit {
   zones: readonly { tag: string }[];
   statuses: ActiveStatus[];
   control: ControlLimits;
-  /** Modifiers that are always on: passives, team synergies and promotions. */
+  /** Modifiers that are always on: passives, team synergies, terrain rules and promotions. */
   traits: readonly Modifier[];
   /** Hit points left, as a share, of the most hurt teammate nearby. 1 when there is none. */
   allyHpShare: number;

@@ -1,0 +1,16 @@
+{
+  "id": "canal_monitor",
+  "nameTh": "น้องทอง (เจ้าสระ)",
+  "tags": ["species.animal", "faction.park", "trait.amphibian", "trait.toxin", "trait.heavy"],
+  "stats": {
+    "radius": 0.54,
+    "mass": 1.8,
+    "restitution": 0.2,
+    "cruiseSpeed": 4,
+    "maxHp": 120,
+    "contactDamage": { "min": 8, "max": 12 },
+    "contactCooldownTicks": 22
+  },
+  "abilities": ["canal_tail_whip", "thick_hide"],
+  "primaryActiveId": "canal_tail_whip"
+}

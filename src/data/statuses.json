@@ -1,0 +1,119 @@
+[
+  {
+    "id": "stunned",
+    "nameTh": "มึนตึ้บ",
+    "tags": ["status.cc.hard", "status.debuff", "status.stunned"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 60,
+    "maxStacks": 1,
+    "modifiers": [],
+    "blocksMovement": true,
+    "blocksCasting": true
+  },
+  {
+    "id": "rooted",
+    "nameTh": "ติดด่าน",
+    "tags": ["status.cc.hard", "status.debuff", "status.rooted"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 120,
+    "maxStacks": 1,
+    "modifiers": [],
+    "blocksMovement": true
+  },
+  {
+    "id": "ticketed",
+    "nameTh": "โดนใบสั่ง",
+    "tags": ["status.cc.soft", "status.debuff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 300,
+    "maxStacks": 1,
+    "modifiers": [
+      { "stat": "skill_charge", "bucket": "mul", "value": 0.7, "when": { "requiredStatuses": ["status.cc.hard"] } }
+    ]
+  },
+  {
+    "id": "taunted",
+    "nameTh": "โดนอ้อน",
+    "tags": ["status.cc.soft", "status.debuff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 120,
+    "maxStacks": 1,
+    "modifiers": [],
+    "isTaunt": true
+  },
+  {
+    "id": "slowed",
+    "nameTh": "ตัวหนืด",
+    "tags": ["status.cc.soft.slow", "status.debuff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 150,
+    "maxStacks": 1,
+    "modifiers": [{ "stat": "speed", "bucket": "mul", "value": 0.7 }]
+  },
+  {
+    "id": "intoxicated",
+    "nameTh": "เมาน้ำครำ",
+    "tags": ["status.cc.soft", "status.debuff", "status.intoxicated"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 180,
+    "maxStacks": 1,
+    "modifiers": [],
+    "deflectDegrees": 25
+  },
+  {
+    "id": "merit",
+    "nameTh": "แต้มบุญ",
+    "tags": ["status.buff"],
+    "stackingPolicy": "AdditiveIntensity",
+    "durationTicks": null,
+    "maxStacks": 4,
+    "modifiers": [],
+    "onOverflow": { "consumeStacks": 4, "abilityId": "ufo_beam_barrage", "telegraphTicks": 60, "cinematicBeat": true }
+  },
+  {
+    "id": "rage",
+    "nameTh": "เหวี่ยง",
+    "tags": ["status.buff"],
+    "stackingPolicy": "AdditiveIntensity",
+    "durationTicks": 240,
+    "maxStacks": 5,
+    "modifiers": [{ "stat": "bounce_impulse", "bucket": "add", "value": 0.12 }]
+  },
+  {
+    "id": "cat_zoomies",
+    "nameTh": "ตีนแมว",
+    "tags": ["status.buff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 120,
+    "maxStacks": 1,
+    "modifiers": [{ "stat": "speed", "bucket": "add", "value": 0.45 }]
+  },
+  {
+    "id": "revenge_claws",
+    "nameTh": "แค้นนี้ต้องชำระ",
+    "tags": ["status.buff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 240,
+    "maxStacks": 1,
+    "modifiers": [{ "stat": "damage", "bucket": "mul", "value": 1.8 }],
+    "consumeOnHit": true
+  },
+  {
+    "id": "slipstream",
+    "nameTh": "ดูดลมตามวิน",
+    "tags": ["status.buff"],
+    "stackingPolicy": "RefreshDuration",
+    "durationTicks": 120,
+    "maxStacks": 1,
+    "modifiers": [{ "stat": "speed", "bucket": "add", "value": 0.25 }]
+  },
+  {
+    "id": "ricochet_rush",
+    "nameTh": "ชิ่งติดเครื่อง",
+    "tags": ["status.buff"],
+    "stackingPolicy": "AdditiveIntensity",
+    "durationTicks": 90,
+    "maxStacks": 3,
+    "modifiers": [{ "stat": "skill_charge", "bucket": "add", "value": 0.15 }]
+  }
+]

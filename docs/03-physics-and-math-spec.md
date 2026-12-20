@@ -3,7 +3,7 @@
 ## Design Philosophy
 We intentionally use a **Custom Deterministic Impulse Kernel v2** instead of Rapier2D so we retain exact, transparent control over **arcade feel** (Anti-lane, Hunt Instinct, Wall-Slam, Pinball Chain Combo, `enforceSeparation`) and guaranteed **mirror symmetry** for seed sync and fair matchups.
 
-**Status:** Matches the M2 kernel (`ENGINE_VERSION = "1.1.0"`). Live values are in [constants.ts](../src/core/sim/constants.ts).
+**Status:** Matches the M2 kernel (`ENGINE_VERSION = "1.2.0"`). Live values are in [constants.ts](../src/core/sim/constants.ts).
 
 ## 1. Determinism Contract (Cross-Browser Seed Sync)
 - **Fixed timestep:** `TICKS_PER_SECOND = 60`, `TICK_SECONDS = 1 / 60`.
@@ -99,7 +99,7 @@ The first five rows live in [constants.ts](../src/core/sim/constants.ts). The re
 ## 7. Tick Execution Order (Fixed & Symmetric)
 1. Advance shrinking ring & map dynamic event stage transitions (`warning → active → recovery`)
 2. Decrement timers, CC immunity windows, summon lifetimes, and stack decay
-3. Compute effective stats (GAS Additive/Multiplicative buckets + Asymptotic DR) & skill charge ticks
+3. Compute effective stats (GAS Additive/Multiplicative buckets + Asymptotic DR, terrain [zone effects](./04-gas-battle-system-spec.md#zone-effects-engine-120) included) & skill charge ticks
 4. Execute AI target selection (LOS-aware) & skill casting / triggers
 5. Movement integration (speed relaxation, then swept CCD vs solids for every body + obstacle bounce + wall-slam)
 6. Pairwise sorted-ID body collision + contact combat + **pinball chain**. Steps 5–6 repeat together when the tick is sub-stepped. Projectiles then fly and hit, and stuck bodies are freed.

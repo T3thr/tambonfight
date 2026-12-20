@@ -32,8 +32,8 @@ M2 ships four map files. Only the first theme gets a squad-size version, so `3v3
 The themes:
 
 1. **`soi_and_mainroad` (ปากซอย & เมืองใหญ่):** Wide central road (`zone.road` boosts `checkpoint_cop` cone radius) + symmetric side alleys (`zone.alley` boosts `alley_rider` speed & `village_chief` Wall-Slam, dampens overhead UFO strikes) + 2 rounded overpass pillars. *Chaos Event:* Crossing bus/songthaew sweep along the main road with bright yellow dashed warning lane (`1.5s`).
-2. **`temple_fair_courtyard` (ลานวัดงานประจำปี):** Symmetric central rounded pavilion pillars (LOS cover) + outer fairground ring (`zone.temple` heals `temple_dog` slightly & boosts `ufo_master` merit gain). *Chaos Event:* Falling giant festival lanterns / firework burst telegraphed in circles.
-3. **`zoo_lagoon` (สวนสัตว์เปิด & บึงน้ำ):** Central/flanking lagoon (`zone.water` heals `canal_monitor` & `bouncy_hippo`, mildly slows non-amphibians) + grassy outer lanes. *Chaos Event:* Zookeeper splash wave sweeping across the lagoon pushing non-water units outward.
+2. **`temple_fair_courtyard` (ลานวัดงานประจำปี):** Symmetric central rounded pavilion pillars (LOS cover) + outer fairground ring (`zone.temple` heals `temple_dog` slightly & boosts `ufo_master` skill charge). *Chaos Event:* Falling giant festival lanterns / firework burst telegraphed in circles.
+3. **`zoo_lagoon` (สวนสัตว์เปิด & บึงน้ำ):** Central/flanking lagoon (`zone.water` heals `canal_monitor` & `bouncy_hippo`, mildly slows everyone without `trait.amphibian` or `trait.water`) + grassy outer lanes. *Chaos Event:* Zookeeper splash wave sweeping across the lagoon pushing non-water units outward.
 
 ### Anti-Stall & Automated Map Validator
 - **Sudden Death Shrinking Ring:** Deterministic shrinking safe circle (starts `40s` Standard / `25s` Chaos) prevents endless kiting in 8-Ball Royale and tightens clip pacing.

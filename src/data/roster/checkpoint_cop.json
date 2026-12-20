@@ -1,0 +1,16 @@
+{
+  "id": "checkpoint_cop",
+  "nameTh": "ผู้หมวดตั้งด่าน",
+  "tags": ["species.human", "faction.law", "faction.street", "trait.checkpoint", "trait.aoe"],
+  "stats": {
+    "radius": 0.5,
+    "mass": 1.4,
+    "restitution": 0.35,
+    "cruiseSpeed": 4.5,
+    "maxHp": 114,
+    "contactDamage": { "min": 11, "max": 16 },
+    "contactCooldownTicks": 20
+  },
+  "abilities": ["strict_checkpoint", "ticket_book"],
+  "primaryActiveId": "strict_checkpoint"
+}

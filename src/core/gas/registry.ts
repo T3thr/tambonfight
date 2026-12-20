@@ -1,4 +1,4 @@
-import type { AbilityDef, StatusDef, SynergyDef } from "../schema/gas";
+import type { AbilityDef, StatusDef, SynergyDef, ZoneEffectDef } from "../schema/gas";
 import type { RosterEntry } from "../schema/roster";
 
 /** Everything that entries refer to by id. */
@@ -6,6 +6,7 @@ export interface Registry {
   abilities: AbilityDef[];
   statuses: StatusDef[];
   synergies: SynergyDef[];
+  zoneEffects: ZoneEffectDef[];
 }
 
 export function byId<T extends { id: string }>(entries: readonly T[], id: string): T {
@@ -15,9 +16,12 @@ export function byId<T extends { id: string }>(entries: readonly T[], id: string
 }
 
 /** Every id that is used twice or leads nowhere. Empty means the data holds together. */
-export function registryIssues({ abilities, statuses, synergies }: Registry, roster: readonly RosterEntry[]): string[] {
+export function registryIssues(
+  { abilities, statuses, synergies, zoneEffects }: Registry,
+  roster: readonly RosterEntry[],
+): string[] {
   const issues: string[] = [];
-  for (const entries of [abilities, statuses, synergies, roster] as { id: string }[][]) {
+  for (const entries of [abilities, statuses, synergies, zoneEffects, roster] as { id: string }[][]) {
     const ids = entries.map((entry) => entry.id);
     for (const id of ids.filter((candidate, i) => ids.indexOf(candidate) !== i)) issues.push(`${id} is defined twice`);
   }

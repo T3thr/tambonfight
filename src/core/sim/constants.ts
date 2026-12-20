@@ -3,7 +3,7 @@
  * tests/determinism.test.ts fails until you do. It is part of the tick 0 checksum, so two builds that
  * disagree find out before the match starts.
  */
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 
 export const TICKS_PER_SECOND = 60;
 export const TICK_SECONDS = 1 / TICKS_PER_SECOND;

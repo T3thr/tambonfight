@@ -91,13 +91,15 @@ tambonfight/
 │   ├── data/
 │   │   ├── rulesets/              # standard_balanced.json, chaos_tiktok.json
 │   │   ├── roster/                # 8 fighter JSON definitions
-│   │   └── maps/                  # 4 launch map JSON definitions (3 duel 12×12 + 1 squad 16×16)
+│   │   ├── maps/                  # 4 launch map JSON definitions (3 duel 12×12 + 1 squad 16×16), plus the practice yard
+│   │   ├── *.json                 # abilities, statuses, synergies, zone_effects
+│   │   └── index.ts               # loadGameContent(): all of the above, parsed
 │   ├── workers/                   # Web Workers for SeedScout & batch Balance Runner
 │   ├── render/                    # PixiJS v8 WebGL2 stage, sticker rig, FX, shaders + Canvas2D Thai overlay
 │   ├── studio/                    # 90s Arcade Intro, Meme Director, Mediabunny exporter + MediaRecorder fallback
 │   ├── audio/                     # Web Audio live player + offline PCM renderer for export
 │   └── components/                # React 19 UI (3-Tab Studio, Draft screen, Design system primitives)
-├── scripts/                       # CLI balance runner, map validator, contrast checker
+├── scripts/                       # CLI balance runner, map and data validators, contrast checker
 └── tests/                         # Unit, determinism, mirror-symmetry, map-validator, e2e
 ```
 

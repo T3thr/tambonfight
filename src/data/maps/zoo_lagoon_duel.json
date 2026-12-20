@@ -1,0 +1,44 @@
+{
+  "id": "zoo_lagoon_duel",
+  "nameTh": "บึงน้ำสวนสัตว์เปิด",
+  "symmetry": "mirror_x",
+  "arena": { "width": 12, "height": 12 },
+  "spawns": [
+    { "x": -4.4, "y": 1.8 },
+    { "x": 4.4, "y": 1.8 },
+    { "x": -4.4, "y": -1.8 },
+    { "x": 4.4, "y": -1.8 }
+  ],
+  "obstacles": [
+    { "id": "lagoon_rock_north", "shape": { "kind": "circle", "x": 0, "y": -2.25, "radius": 0.65 }, "blocksLos": true },
+    { "id": "lagoon_rock_south", "shape": { "kind": "circle", "x": 0, "y": 2.25, "radius": 0.65 }, "blocksLos": true }
+  ],
+  "zones": [
+    {
+      "id": "lagoon",
+      "tag": "zone.water",
+      "shape": { "kind": "capsule", "x1": 0, "y1": -1.6, "x2": 0, "y2": 1.6, "radius": 2.3 }
+    }
+  ],
+  "destructibles": [
+    { "id": "feed_bucket_nw", "shape": { "kind": "circle", "x": -3.4, "y": -4.4, "radius": 0.35 }, "hp": 20, "restitution": 0.7 },
+    { "id": "feed_bucket_ne", "shape": { "kind": "circle", "x": 3.4, "y": -4.4, "radius": 0.35 }, "hp": 20, "restitution": 0.7 },
+    { "id": "feed_bucket_sw", "shape": { "kind": "circle", "x": -3.4, "y": 4.4, "radius": 0.35 }, "hp": 20, "restitution": 0.7 },
+    { "id": "feed_bucket_se", "shape": { "kind": "circle", "x": 3.4, "y": 4.4, "radius": 0.35 }, "hp": 20, "restitution": 0.7 }
+  ],
+  "hazards": [
+    {
+      "id": "keeper_splash_wave",
+      "shape": { "kind": "aabb", "x": 0, "y": -6.6, "halfW": 2.4, "halfH": 0.6, "cornerRadius": 0.3 },
+      "travel": { "x": 0, "y": 13.2 },
+      "startTick": [420, 660],
+      "warningTicks": 90,
+      "activeTicks": 96,
+      "recoveryTicks": 240,
+      "repeats": 3,
+      "damage": 5,
+      "impulse": 9,
+      "immuneTags": ["trait.water", "trait.amphibian"]
+    }
+  ]
+}

@@ -22,4 +22,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run validate:maps
+      - run: npm run validate:data
       - run: npm run build

@@ -1,0 +1,16 @@
+{
+  "id": "bouncy_hippo",
+  "nameTh": "เหมงดู้",
+  "tags": ["species.animal", "faction.zoo", "trait.star", "trait.water", "trait.heavy", "trait.melee"],
+  "stats": {
+    "radius": 0.58,
+    "mass": 2,
+    "restitution": 0.7,
+    "cruiseSpeed": 4.4,
+    "maxHp": 126,
+    "contactDamage": { "min": 10, "max": 14 },
+    "contactCooldownTicks": 22
+  },
+  "abilities": ["fan_bodyguards", "hippo_tantrum", "hippo_tease", "lagoon_darling"],
+  "primaryActiveId": "fan_bodyguards"
+}

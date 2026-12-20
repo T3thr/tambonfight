@@ -1,3 +1,4 @@
+import { zoneTraits } from "../gas/stats";
 import { freshControl } from "../gas/status";
 import { planSummons, promote, type SummonInfo } from "../gas/summons";
 import { nearestSurface } from "../math/geometry";
@@ -19,8 +20,8 @@ export function spawnBody(state: MatchState, spec: BodySpec): Body {
     ownerId: entityId,
     summon: null,
     abilities: [],
-    traits: [],
     ...spec,
+    traits: [...(spec.traits ?? []), ...zoneTraits(state.registry.zoneEffects)],
     entityId,
     hp: spec.stats.maxHp,
     regenCarry: 0,

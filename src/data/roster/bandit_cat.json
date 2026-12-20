@@ -1,0 +1,16 @@
+{
+  "id": "bandit_cat",
+  "nameTh": "แมวเป้า",
+  "tags": ["species.animal", "faction.street", "trait.night", "trait.trickster", "trait.fast", "trait.melee"],
+  "stats": {
+    "radius": 0.36,
+    "mass": 0.7,
+    "restitution": 0.8,
+    "cruiseSpeed": 5.2,
+    "maxHp": 98,
+    "contactDamage": { "min": 10, "max": 15 },
+    "contactCooldownTicks": 16
+  },
+  "abilities": ["nine_lives", "bandit_counter", "hand_biter"],
+  "primaryActiveId": "nine_lives"
+}

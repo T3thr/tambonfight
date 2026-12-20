@@ -1,6 +1,6 @@
-import type { Modifier, Stat } from "../schema/gas";
+import type { Modifier, Stat, ZoneEffectDef } from "../schema/gas";
 import { RATING_SCALE_K } from "./constants";
-import { hasAllTags, liveTags, statusTags } from "./tags";
+import { hasAllTags, hasTag, liveTags, statusTags } from "./tags";
 import type { Unit } from "./types";
 
 /** Who hits whom with what. Conditions on a defender or an ability never match outside a hit. */
@@ -21,7 +21,18 @@ function applies({ when }: Modifier, holder: Unit, hit: HitTags): boolean {
       when.zoneTags ?? [],
     ) &&
     hasAllTags(statusTags(holder), when.requiredStatuses ?? []) &&
+    !when.excludeTags?.some((rule) => hasTag(liveTags(holder), rule)) &&
     (when.allyBelowHpRatio === undefined || holder.allyHpShare < when.allyBelowHpRatio)
+  );
+}
+
+/** Terrain rules as modifiers for everyone to hold: each one waits until its holder stands in the zone. */
+export function zoneTraits(zoneEffects: readonly ZoneEffectDef[]): Modifier[] {
+  return zoneEffects.flatMap(({ modifiers, zoneTag }) =>
+    modifiers.map((modifier) => ({
+      ...modifier,
+      when: { ...modifier.when, zoneTags: [zoneTag, ...(modifier.when?.zoneTags ?? [])] },
+    })),
   );
 }
 

@@ -1,4 +1,4 @@
-import { isHostile, isReaction } from "../gas/abilities";
+import { affectsTarget, isReaction } from "../gas/abilities";
 import { hitTags, resolveDamage } from "../gas/damage";
 import { byId } from "../gas/registry";
 import { factor, share } from "../gas/stats";
@@ -59,7 +59,7 @@ interface Landing {
 export function landCast(state: MatchState, cast: Cast, target: Body, landing: Landing): boolean {
   const { ability, casterId, ownerId } = cast;
   const { base, push, cause, withStatuses = true } = landing;
-  if (!isHostile(ability)) return false;
+  if (!affectsTarget(ability, liveTags(target), withStatuses)) return false;
   if (!attack(state, target, { attackerId: casterId, ownerId, base, cause, cast })) return false;
 
   for (const effect of ability.effects) {

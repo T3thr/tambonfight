@@ -10,10 +10,10 @@ import { chooseTarget, type Candidate } from "../src/core/gas/targeting";
 import type { Unit } from "../src/core/gas/types";
 import { createRng } from "../src/core/math/random";
 import { length } from "../src/core/math/vec2";
-import type { Modifier, StatusDef } from "../src/core/schema/gas";
+import { zoneEffectSchema, type Modifier, type StatusDef } from "../src/core/schema/gas";
 import { senseFields } from "../src/core/sim/fields";
 import { applyKnockback } from "../src/core/sim/impact";
-import { createMatch, runMatch } from "../src/core/sim/match";
+import { createMatch, runMatch, spawnBody } from "../src/core/sim/match";
 import { startDash } from "../src/core/sim/movement";
 import { launchProjectile } from "../src/core/sim/projectiles";
 import { loadRuleset } from "../src/core/sim/rulesets";
@@ -41,6 +41,13 @@ const modifier = (stat: Modifier["stat"], bucket: "add" | "mul", value: number, 
   bucket,
   value,
   ...(when && { when }),
+});
+
+/** Nobody but a swimmer is quick in it. */
+const mud = zoneEffectSchema.parse({
+  id: "mud",
+  zoneTag: "zone.water",
+  modifiers: [{ stat: "speed", bucket: "mul", value: 0.8, when: { excludeTags: ["trait.water"] } }],
 });
 
 /* ─── Pure layer ───────────────────────────────────────────── */
@@ -110,6 +117,15 @@ describe("stats", () => {
     const buffed = unit({ traits });
     apply(buffed, statusOf("stance"));
     expect(factor(buffed, "speed")).toBeCloseTo(1.2, 12);
+  });
+
+  it("leave out a holder with an excluded tag, whether innate, nested or granted in play", () => {
+    const traits = [modifier("speed", "mul", 0.5, { excludeTags: ["trait.water", "status.buff"] })];
+    expect(factor(unit({ traits, tags: ["trait.watery"] }), "speed")).toBe(0.5);
+    expect(factor(unit({ traits, tags: ["trait.water.deep"] }), "speed")).toBe(1);
+    const buffed = unit({ traits });
+    apply(buffed, statusOf("stance"));
+    expect(factor(buffed, "speed")).toBe(1);
   });
 
   it("charge faster with cdr and slower while dampened", () => {
@@ -361,9 +377,11 @@ describe("registry", () => {
       abilities: [ability("a", { effects: [give("ghost")] }), ability("a", { effects: [give("slowed")] })],
       statuses: [statusOf("slowed"), statusOf("merit")],
       synergies,
+      zoneEffects: [mud, mud],
     };
     expect(registryIssues(broken, [{ ...casters[0]!, abilities: ["nope"] }])).toEqual([
       "a is defined twice",
+      "mud is defined twice",
       "summoner has an unknown ability nope",
       "a applies an unknown status ghost",
       "merit overflows into barrage, which is not an overflow ability",
@@ -593,6 +611,21 @@ describe("guard", () => {
     expect(ofType(events, "BODY_COLLISION")).toHaveLength(1);
     expect(ofType(events, "DODGE")).toEqual([]);
     expect(owner!.guard).not.toBeNull();
+  });
+
+  it("is not spent on a cast whose effects all pass its holder by, but is on one that would take", () => {
+    const tease = (tags: string[]) => {
+      const [state, teaser, dodger] = stage([[0, 0], [3, 0]]);
+      arm(state, teaser!, "tease");
+      arm(state, dodger!, "counter");
+      dodger!.tags = tags;
+      dodger!.guard = { charges: 1, ticksLeft: 500 };
+      const events = play(state, 5);
+      expect(applied(events, "taunted")).toEqual([]);
+      return { dodges: ofType(events, "DODGE").length, casts: casts(events), charges: dodger!.guard?.charges };
+    };
+    expect(tease(["species.animal"])).toEqual({ dodges: 0, casts: ["tease"], charges: 1 });
+    expect(tease(["species.human"])).toEqual({ dodges: 1, casts: ["tease", "counter"], charges: undefined });
   });
 
   it("runs out", () => {
@@ -856,6 +889,33 @@ describe("leaving a wall", () => {
     });
     expect(Math.min(...aims.map((aim) => aim.x))).toBeGreaterThan(Math.cos((25.2 * Math.PI) / 180));
     expect(new Set(aims.map((aim) => aim.y)).size).toBeGreaterThan(20);
+  });
+});
+
+describe("a zone effect", () => {
+  const zones = [{ id: "pond", tag: "zone.water.deep", shape: box(0, 0, 4, 4) }];
+
+  it("holds for every unit in the zone except the excluded, and ends on the way out", () => {
+    const [state, wader, frog] = stage([[0, 0], [2, 2]], { layers: { zones } });
+    state.registry = { ...registry, zoneEffects: [mud] };
+    const { entityId: ownerId, stats } = wader!;
+    const enter = (tags: string[], x: number) =>
+      spawnBody(state, { ownerId, teamId: 0, chirality: 1, tags, stats, position: { x, y: 0 }, heading: { x: 1, y: 0 } });
+    const [summon, swimmer, dry] = [enter([], -3), enter(["trait.water"], 3), enter([], 8)];
+    play(state, 2);
+    expect([summon, swimmer, dry].map((body) => body.speedFactor)).toEqual([0.8, 1, 1]);
+    // Drafted before the rule was swapped in, so these two never got it.
+    expect([wader, frog].map((body) => body!.speedFactor)).toEqual([1, 1]);
+    place(summon, { x: -8, y: 0 }, { x: 0, y: 0 });
+    play(state, 2);
+    expect(summon.speedFactor).toBe(1);
+  });
+
+  it("comes with the match content, and is part of its fingerprint", () => {
+    const { config, content } = setupCasters("1v1", "terrain");
+    const [plain, muddy] = [content, { ...content, zoneEffects: [mud] }].map((data) => createMatch(config, data));
+    expect(muddy!.bodies.every(({ traits }) => traits.at(-1)?.value === 0.8)).toBe(true);
+    expect(muddy!.checksums).not.toEqual(plain!.checksums);
   });
 });
 

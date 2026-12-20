@@ -1,0 +1,9 @@
+[
+  {
+    "id": "wading",
+    "zoneTag": "zone.water",
+    "modifiers": [
+      { "stat": "speed", "bucket": "mul", "value": 0.85, "when": { "excludeTags": ["trait.amphibian", "trait.water"] } }
+    ]
+  }
+]

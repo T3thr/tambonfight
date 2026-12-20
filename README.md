@@ -7,8 +7,8 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 | Milestone | Scope | State |
 | :--- | :--- | :--- |
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
-| **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Battle system built, content next |
-| **M3** | PixiJS arena, sticker fighters, arcade intro | Planned |
+| **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Done (`v0.2.0-m2`) |
+| **M3** | PixiJS arena, sticker fighters, arcade intro | Next |
 | **M4** | Clip studio and MP4 export | Planned |
 
 There is no playable screen yet, only the headless engine and its tests.
@@ -28,10 +28,13 @@ npm run dev
 npm run typecheck
 npm test
 npm run validate:maps
+npm run validate:data
 npm run build
 ```
 
-CI runs the same four on every pull request and every push to `main`.
+CI runs the same five on every pull request and every push to `main`.
+
+`npm run balance` plays about 5,000 duels and fails if a fighter's win rate leaves 45–55%. It takes a minute or two, so CI does not run it.
 
 ## Documentation
 

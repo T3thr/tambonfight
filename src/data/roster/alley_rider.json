@@ -1,0 +1,16 @@
+{
+  "id": "alley_rider",
+  "nameTh": "พี่วินปากซอย",
+  "tags": ["species.human", "faction.street", "trait.vehicle", "trait.fast", "trait.melee"],
+  "stats": {
+    "radius": 0.44,
+    "mass": 1.1,
+    "restitution": 0.5,
+    "cruiseSpeed": 5.4,
+    "maxHp": 100,
+    "contactDamage": { "min": 9, "max": 14 },
+    "contactCooldownTicks": 18
+  },
+  "abilities": ["cut_in_dash", "slipstream_trail", "ricochet_rhythm", "alley_local"],
+  "primaryActiveId": "cut_in_dash"
+}

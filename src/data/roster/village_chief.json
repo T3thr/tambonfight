@@ -1,0 +1,16 @@
+{
+  "id": "village_chief",
+  "nameTh": "กำนันปืนโต",
+  "tags": ["species.human", "faction.village", "trait.weapon", "trait.weapon.shotgun", "trait.projectile"],
+  "stats": {
+    "radius": 0.5,
+    "mass": 1.4,
+    "restitution": 0.35,
+    "cruiseSpeed": 4.3,
+    "maxHp": 104,
+    "contactDamage": { "min": 10, "max": 14 },
+    "contactCooldownTicks": 20
+  },
+  "abilities": ["short_shotgun", "village_turf"],
+  "primaryActiveId": "short_shotgun"
+}

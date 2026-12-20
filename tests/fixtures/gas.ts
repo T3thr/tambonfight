@@ -156,7 +156,7 @@ export const synergies = [
   }),
 ];
 
-export const registry = { abilities, statuses, synergies };
+export const registry = { abilities, statuses, synergies, zoneEffects: [] };
 
 /** `setup`, but with casters. `shift` rotates who plays. */
 export function setupCasters(

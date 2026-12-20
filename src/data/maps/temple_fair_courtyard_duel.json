@@ -1,0 +1,81 @@
+{
+  "id": "temple_fair_courtyard_duel",
+  "nameTh": "ลานวัดงานประจำปี",
+  "symmetry": "point",
+  "arena": { "width": 12, "height": 12 },
+  "spawns": [
+    { "x": -4.4, "y": -3.2 },
+    { "x": 4.4, "y": 3.2 },
+    { "x": 3.2, "y": -4.4 },
+    { "x": -3.2, "y": 4.4 }
+  ],
+  "obstacles": [
+    { "id": "pavilion_pillar_nw", "shape": { "kind": "circle", "x": -2.1, "y": -2.1, "radius": 0.55 }, "blocksLos": true },
+    { "id": "pavilion_pillar_ne", "shape": { "kind": "circle", "x": 2.1, "y": -2.1, "radius": 0.55 }, "blocksLos": true },
+    { "id": "pavilion_pillar_se", "shape": { "kind": "circle", "x": 2.1, "y": 2.1, "radius": 0.55 }, "blocksLos": true },
+    { "id": "pavilion_pillar_sw", "shape": { "kind": "circle", "x": -2.1, "y": 2.1, "radius": 0.55 }, "blocksLos": true }
+  ],
+  "zones": [
+    {
+      "id": "fairground_north",
+      "tag": "zone.temple",
+      "shape": { "kind": "aabb", "x": -0.9, "y": -5.1, "halfW": 5.1, "halfH": 0.9, "cornerRadius": 0 }
+    },
+    {
+      "id": "fairground_east",
+      "tag": "zone.temple",
+      "shape": { "kind": "aabb", "x": 5.1, "y": -0.9, "halfW": 0.9, "halfH": 5.1, "cornerRadius": 0 }
+    },
+    {
+      "id": "fairground_south",
+      "tag": "zone.temple",
+      "shape": { "kind": "aabb", "x": 0.9, "y": 5.1, "halfW": 5.1, "halfH": 0.9, "cornerRadius": 0 }
+    },
+    {
+      "id": "fairground_west",
+      "tag": "zone.temple",
+      "shape": { "kind": "aabb", "x": -5.1, "y": 0.9, "halfW": 0.9, "halfH": 5.1, "cornerRadius": 0 }
+    }
+  ],
+  "destructibles": [
+    {
+      "id": "fair_table_north",
+      "shape": { "kind": "aabb", "x": -0.6, "y": -4.2, "halfW": 0.6, "halfH": 0.3, "cornerRadius": 0.12 },
+      "hp": 24,
+      "restitution": 0.6
+    },
+    {
+      "id": "fair_table_south",
+      "shape": { "kind": "aabb", "x": 0.6, "y": 4.2, "halfW": 0.6, "halfH": 0.3, "cornerRadius": 0.12 },
+      "hp": 24,
+      "restitution": 0.6
+    },
+    {
+      "id": "fair_table_east",
+      "shape": { "kind": "aabb", "x": 4.2, "y": -0.6, "halfW": 0.3, "halfH": 0.6, "cornerRadius": 0.12 },
+      "hp": 24,
+      "restitution": 0.6
+    },
+    {
+      "id": "fair_table_west",
+      "shape": { "kind": "aabb", "x": -4.2, "y": 0.6, "halfW": 0.3, "halfH": 0.6, "cornerRadius": 0.12 },
+      "hp": 24,
+      "restitution": 0.6
+    }
+  ],
+  "hazards": [
+    {
+      "id": "falling_lantern",
+      "shape": { "kind": "circle", "x": 0, "y": 0, "radius": 1.6 },
+      "travel": { "x": 0, "y": 0 },
+      "startTick": [420, 660],
+      "warningTicks": 96,
+      "activeTicks": 24,
+      "recoveryTicks": 240,
+      "repeats": 4,
+      "damage": 12,
+      "impulse": 7,
+      "immuneTags": []
+    }
+  ]
+}

@@ -6,14 +6,20 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 
 ## [Unreleased]
 
-`ENGINE_VERSION = "1.1.0"`. Old seeds play out differently, and all golden digests are new.
+## [0.2.0-m2] - 2026-12-20
+
+`ENGINE_VERSION = "1.2.0"`. Seeds from `1.0.0` play out differently, and all golden digests are new.
 
 ### Added
 
 - Ability engine in `src/core/gas/`: tag matching, stat and damage pipeline, 4 stacking policies, crowd-control limits, summon caps, target priority and team synergies.
 - Abilities in the simulation: telegraphed casts, event reactions, deployed zones, trails, dashes, volleys, guards, blinks with decoys, and summons.
 - Schemas for `grant_guard`, `blink_decoy`, `trail`, `hp_threshold`, `on_wall_bounce`, taunts, aim deflection and synergies.
-- `createMatch` accepts `abilities`, `statuses` and `synergies`, and rejects data with broken references.
+- `createMatch` accepts `abilities`, `statuses`, `synergies` and `zoneEffects`, and rejects data with broken references.
+- Zone effects: terrain rules for everyone in a zone, and `excludeTags` on any modifier. `zone.water` slows whoever does not belong in water.
+- Launch content in `src/data/`: 8 fighters with their abilities and statuses, 4 synergies and 4 maps, loaded by `loadGameContent()`.
+- `npm run validate:data`, which also runs in CI and before every build.
+- `npm run balance`, which plays every pair of fighters on every duel map and fails if a win rate leaves 45–55%.
 
 ### Changed
 
@@ -25,6 +31,11 @@ Release tags version the repository. `ENGINE_VERSION` versions the simulation an
 ### Fixed
 
 - `checksum()` includes field names. Two definitions that set different optional fields could hash the same.
+- A cast whose effects all need tags its target lacks no longer uses up that target's guard or sets off `on_dodge`.
+
+### Known Limitations
+
+- Engine `1.2.0` is verified in V8 only. The JavaScriptCore comparison covered `1.0.0`, and Firefox (SpiderMonkey) has never been run, so cross-browser seed sync is not claimed. See [docs/02](docs/02-tech-stack-and-architecture.md#bounded-caveat-firefox-spidermonkey-not-yet-verified).
 
 ## [0.1.0-m1] - 2026-12-20
 

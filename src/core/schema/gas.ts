@@ -9,6 +9,7 @@ import {
   tagSchema,
   thaiSchema,
   tickSchema,
+  zoneTagSchema,
 } from "./common";
 import { combatantSchema } from "./roster";
 
@@ -45,6 +46,8 @@ const modifierSchema = z
         /** Where the holder stands, what it is under, and how badly a nearby teammate is hurt. */
         zoneTags: z.array(tagSchema),
         requiredStatuses: z.array(statusTagSchema),
+        /** The holder carries none of these, innate or granted in play. */
+        excludeTags: z.array(tagSchema),
         allyBelowHpRatio: z.number().positive().max(1),
       })
       .partial()
@@ -224,9 +227,17 @@ export const synergySchema = z.strictObject({
     .refine((steps) => steps.every((step, i) => i === 0 || step.count > steps[i - 1]!.count), "must ascend"),
 });
 
+/** A rule of the terrain: everyone standing in a zone with this tag holds the modifiers, on every map and team. */
+export const zoneEffectSchema = z.strictObject({
+  id: idSchema,
+  zoneTag: zoneTagSchema,
+  modifiers: z.array(modifierSchema).min(1),
+});
+
 export type Modifier = z.infer<typeof modifierSchema>;
 export type Stat = Modifier["stat"];
 export type SynergyDef = z.infer<typeof synergySchema>;
+export type ZoneEffectDef = z.infer<typeof zoneEffectSchema>;
 export type EffectDef = z.infer<typeof effectSchema>;
 export type StatusDef = z.infer<typeof statusSchema>;
 export type AbilityDef = z.infer<typeof abilitySchema>;

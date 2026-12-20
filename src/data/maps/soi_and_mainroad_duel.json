@@ -1,0 +1,62 @@
+{
+  "id": "soi_and_mainroad_duel",
+  "nameTh": "ปากซอยติดถนนใหญ่",
+  "symmetry": "mirror_x",
+  "arena": { "width": 12, "height": 12 },
+  "spawns": [
+    { "x": -4.4, "y": 2.6 },
+    { "x": 4.4, "y": 2.6 },
+    { "x": -4.4, "y": -2.6 },
+    { "x": 4.4, "y": -2.6 }
+  ],
+  "obstacles": [
+    {
+      "id": "overpass_pillar_left",
+      "shape": { "kind": "aabb", "x": -2.25, "y": 0, "halfW": 0.65, "halfH": 1.1, "cornerRadius": 0.4 },
+      "blocksLos": true
+    },
+    {
+      "id": "overpass_pillar_right",
+      "shape": { "kind": "aabb", "x": 2.25, "y": 0, "halfW": 0.65, "halfH": 1.1, "cornerRadius": 0.4 },
+      "blocksLos": true
+    }
+  ],
+  "zones": [
+    {
+      "id": "main_road",
+      "tag": "zone.road",
+      "shape": { "kind": "aabb", "x": 0, "y": 0, "halfW": 1.6, "halfH": 6, "cornerRadius": 0 }
+    },
+    {
+      "id": "soi_left",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": -4.45, "y": 0, "halfW": 1.55, "halfH": 6, "cornerRadius": 0 }
+    },
+    {
+      "id": "soi_right",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": 4.45, "y": 0, "halfW": 1.55, "halfH": 6, "cornerRadius": 0 }
+    }
+  ],
+  "destructibles": [
+    { "id": "drum_left", "shape": { "kind": "circle", "x": -2.6, "y": -4.6, "radius": 0.35 }, "hp": 24, "restitution": 0.6 },
+    { "id": "drum_right", "shape": { "kind": "circle", "x": 2.6, "y": -4.6, "radius": 0.35 }, "hp": 24, "restitution": 0.6 },
+    { "id": "crate_left", "shape": { "kind": "circle", "x": -2.6, "y": 4.6, "radius": 0.35 }, "hp": 30, "restitution": 0.5 },
+    { "id": "crate_right", "shape": { "kind": "circle", "x": 2.6, "y": 4.6, "radius": 0.35 }, "hp": 30, "restitution": 0.5 }
+  ],
+  "hazards": [
+    {
+      "id": "crossing_songthaew",
+      "shape": { "kind": "aabb", "x": 0, "y": -7.3, "halfW": 0.9, "halfH": 1.3, "cornerRadius": 0.25 },
+      "travel": { "x": 0, "y": 14.6 },
+      "startTick": [420, 660],
+      "warningTicks": 90,
+      "activeTicks": 72,
+      "recoveryTicks": 240,
+      "repeats": 3,
+      "damage": 10,
+      "impulse": 8,
+      "immuneTags": []
+    }
+  ]
+}

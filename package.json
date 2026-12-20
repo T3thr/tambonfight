@@ -9,11 +9,13 @@
   },
   "scripts": {
     "dev": "next dev",
-    "prebuild": "npm run validate:maps",
+    "prebuild": "npm run validate:maps && npm run validate:data",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "validate:maps": "tsx scripts/validate-maps.ts"
+    "validate:maps": "tsx scripts/validate-maps.ts",
+    "validate:data": "tsx scripts/validate-data.ts",
+    "balance": "tsx scripts/balance-runner.ts"
   },
   "dependencies": {
     "@fontsource/kanit": "^5.3.1",

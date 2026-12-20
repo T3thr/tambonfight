@@ -38,7 +38,7 @@ Every status / resource definition **must** declare a `stackingPolicy`:
 
 | Policy | Behavior on Re-apply | Example |
 | :--- | :--- | :--- |
-| `RefreshDuration` | Keeps max stack/intensity, resets timer to full duration | `zone.water` slow, `status.intoxicated` refresh |
+| `RefreshDuration` | Keeps max stack/intensity, resets timer to full duration | Canal puddle slow, `status.intoxicated` refresh |
 | `AdditiveIntensity` | Increments `stacks` (up to `maxStacks`), sums magnitude; refreshes or independent timer | `merit` (`status.buff`, `ท่านจานบิน`), `rage` (`เหมงดู้`) |
 | `IndependentInstances` | Multiple instances tick down separately | DoT ticks, overlapping buffs from distinct allies |
 | `Override` | Replaces existing status unconditionally | Higher-tier shield or transformed stance |
@@ -94,7 +94,7 @@ Same simulation engine, zero branch divergence — just swap JSON:
 | Match Limit | `90s` | `60s` |
 
 ## 7. Ability Primitives (Director Ruling)
-Built in engine `1.1.0`. Field names are final and live in [gas.ts](../src/core/schema/gas.ts). Everything marked **Locked** is a Director ruling.
+Built in engine `1.1.0`, with zone effects added in `1.2.0`. Field names are final and live in [gas.ts](../src/core/schema/gas.ts). Everything marked **Locked** is a Director ruling.
 
 | Primitive | Where it goes | Used by |
 | :--- | :--- | :--- |
@@ -105,7 +105,7 @@ Built in engine `1.1.0`. Field names are final and live in [gas.ts](../src/core/
 
 1. **`grant_guard` (evade):** arms the caster to negate the next incoming hit, then emits the existing `on_dodge` event. The speed burst and empowered counter hang off `on_dodge` as ordinary data.
    - `{ kind: "grant_guard", charges, durationTicks }`
-   - Only contact, projectile and ability hits spend it, never the ring, a slam or pinball. One charge avoids a whole volley.
+   - Only contact, projectile and ability hits spend it, never the ring, a slam or pinball. One charge avoids a whole volley. An ability whose effects cannot apply to the holder's tags is not a hit.
 2. **`blink_decoy` (escape):** leaves a decoy behind and moves the caster to a safe spot.
    - `{ kind: "blink_decoy", unit, lifetimeTicks, distance, clearance }`. The jump is shortened only when no spot at full `distance` is clear.
    - Trigger: `{ kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 }`. The use count is match state, so the checksum covers it.
@@ -122,6 +122,15 @@ Built in engine `1.1.0`. Field names are final and live in [gas.ts](../src/core/
    - It has no duration of its own: a charged trail waits for its caster to dash and lasts as long as that dash. Pair it with a dash ability.
    - Nodes are sensors, never solids, and are swept in tick step 7 ([03 §7](./03-physics-and-math-spec.md#7-tick-execution-order-fixed--symmetric)).
 
+### Zone Effects (Engine 1.2.0)
+Terrain rules that hold on every map, for every team, listed in [zone_effects.json](../src/data/zone_effects.json):
+
+- `{ id, zoneTag, modifiers }`: whoever stands in a zone with that tag, or one nested below it, holds the modifiers. Summons and decoys count too.
+- `when.excludeTags` leaves out a holder that carries any of the listed tags, innate or granted in play. It works on every modifier, not only here.
+- Launch rule: `zone.water` slows everyone without `trait.amphibian` or `trait.water` to `0.85×` speed.
+- **Not a status:** it starts and ends at the edge of the zone, so it cannot be purged, resisted or refreshed, and it raises no `STATUS_APPLIED`. Use `ZONE_ENTER` and `ZONE_EXIT` to show it.
+- A passive for one fighter in one zone stays an ordinary modifier with `when.zoneTags`.
+
 ### `RosterEntry` Expansion (Locked)
 Since engine `1.1.0`, a list in [roster.ts](../src/core/schema/roster.ts) replaces the two fixed ability slots, so a fighter can own any number of abilities:
 
@@ -134,7 +143,7 @@ Since engine `1.1.0`, a list in [roster.ts](../src/core/schema/roster.ts) replac
 ### How the Data Is Read
 Choices the rulings left open, settled in engine `1.1.0`:
 
-- **Conditions:** every tag in a list must match. `attackerTags` and `defenderTags` see a unit's own tags plus those of its current statuses and zones. `zoneTags`, `requiredStatuses` and `allyBelowHpRatio` describe whoever holds the modifier.
+- **Conditions:** every tag in a list must match. `attackerTags` and `defenderTags` see a unit's own tags plus those of its current statuses and zones. `zoneTags`, `requiredStatuses`, `excludeTags` and `allyBelowHpRatio` describe whoever holds the modifier. For `excludeTags`, one match is enough to switch it off.
 - **Ability modifiers:** those of a passive are always on. Those of any other ability count only for its own hits and zones.
 - **`apply_status.to`:** `target` is each enemy reached. `self` is the caster, once per cast, and only on a hit if the ability can miss. `allies` is teammates in the burst, zone or trail, or all of them for other deliveries.
 - **Zones and trails** apply their effects once per entry. Leaving and coming back counts again.

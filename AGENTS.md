@@ -24,14 +24,17 @@ Deterministic NvN physics auto-battler. The specs in `docs/` are the single sour
 
 ## Verify
 
-Run all four before calling work done. CI runs the same ones:
+Run all five before calling work done. CI runs the same ones:
 
 ```bash
 npm run typecheck
 npm test
 npm run validate:maps
+npm run validate:data
 npm run build
 ```
+
+After changing the engine or any launch number, also run `npm run balance`: every fighter must win 45–55% of its duels.
 
 ## Git
 

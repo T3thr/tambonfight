@@ -1,0 +1,85 @@
+{
+  "id": "soi_and_mainroad_squad",
+  "nameTh": "ปากซอยติดถนนใหญ่ (ยกแก๊ง)",
+  "symmetry": "mirror_x",
+  "arena": { "width": 16, "height": 16 },
+  "spawns": [
+    { "x": -6.2, "y": 0 },
+    { "x": 6.2, "y": 0 },
+    { "x": -6.2, "y": -4.2 },
+    { "x": 6.2, "y": -4.2 },
+    { "x": -6.2, "y": 4.2 },
+    { "x": 6.2, "y": 4.2 },
+    { "x": -3.4, "y": 6.9 },
+    { "x": 3.4, "y": 6.9 }
+  ],
+  "obstacles": [
+    {
+      "id": "overpass_pillar_left",
+      "shape": { "kind": "aabb", "x": -3.4, "y": 0, "halfW": 0.7, "halfH": 1.1, "cornerRadius": 0.4 },
+      "blocksLos": true
+    },
+    {
+      "id": "overpass_pillar_right",
+      "shape": { "kind": "aabb", "x": 3.4, "y": 0, "halfW": 0.7, "halfH": 1.1, "cornerRadius": 0.4 },
+      "blocksLos": true
+    },
+    { "id": "lamp_post_nw", "shape": { "kind": "circle", "x": -3.4, "y": -4.55, "radius": 0.4 }, "blocksLos": true },
+    { "id": "lamp_post_ne", "shape": { "kind": "circle", "x": 3.4, "y": -4.55, "radius": 0.4 }, "blocksLos": true },
+    { "id": "lamp_post_sw", "shape": { "kind": "circle", "x": -3.4, "y": 4.55, "radius": 0.4 }, "blocksLos": true },
+    { "id": "lamp_post_se", "shape": { "kind": "circle", "x": 3.4, "y": 4.55, "radius": 0.4 }, "blocksLos": true }
+  ],
+  "zones": [
+    {
+      "id": "main_road",
+      "tag": "zone.road",
+      "shape": { "kind": "aabb", "x": 0, "y": 0, "halfW": 2.7, "halfH": 8, "cornerRadius": 0 }
+    },
+    {
+      "id": "soi_left",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": -6.05, "y": 0, "halfW": 1.95, "halfH": 8, "cornerRadius": 0 }
+    },
+    {
+      "id": "soi_right",
+      "tag": "zone.alley",
+      "shape": { "kind": "aabb", "x": 6.05, "y": 0, "halfW": 1.95, "halfH": 8, "cornerRadius": 0 }
+    }
+  ],
+  "destructibles": [
+    { "id": "drum_left", "shape": { "kind": "circle", "x": -3.4, "y": -2.6, "radius": 0.35 }, "hp": 24, "restitution": 0.6 },
+    { "id": "drum_right", "shape": { "kind": "circle", "x": 3.4, "y": -2.6, "radius": 0.35 }, "hp": 24, "restitution": 0.6 },
+    { "id": "crate_left", "shape": { "kind": "circle", "x": -3.4, "y": 2.6, "radius": 0.35 }, "hp": 30, "restitution": 0.5 },
+    { "id": "crate_right", "shape": { "kind": "circle", "x": 3.4, "y": 2.6, "radius": 0.35 }, "hp": 30, "restitution": 0.5 },
+    { "id": "noodle_cart_left", "shape": { "kind": "circle", "x": -6, "y": -6.6, "radius": 0.45 }, "hp": 40, "restitution": 0.4 },
+    { "id": "noodle_cart_right", "shape": { "kind": "circle", "x": 6, "y": -6.6, "radius": 0.45 }, "hp": 40, "restitution": 0.4 }
+  ],
+  "hazards": [
+    {
+      "id": "city_bus",
+      "shape": { "kind": "aabb", "x": -1.3, "y": -9.7, "halfW": 1, "halfH": 1.7, "cornerRadius": 0.25 },
+      "travel": { "x": 0, "y": 19.4 },
+      "startTick": [420, 600],
+      "warningTicks": 96,
+      "activeTicks": 96,
+      "recoveryTicks": 300,
+      "repeats": 3,
+      "damage": 12,
+      "impulse": 9,
+      "immuneTags": []
+    },
+    {
+      "id": "crossing_songthaew",
+      "shape": { "kind": "aabb", "x": 1.3, "y": 9.3, "halfW": 0.9, "halfH": 1.3, "cornerRadius": 0.25 },
+      "travel": { "x": 0, "y": -18.6 },
+      "startTick": [660, 840],
+      "warningTicks": 90,
+      "activeTicks": 84,
+      "recoveryTicks": 318,
+      "repeats": 3,
+      "damage": 10,
+      "impulse": 8,
+      "immuneTags": []
+    }
+  ]
+}

@@ -36,16 +36,16 @@ describe("determinism", () => {
     return checksum(finals).toString(16);
   };
 
-  it("still plays 60 recorded matches the way engine 1.1.0 did", () => {
-    expect(ENGINE_VERSION).toBe("1.1.0");
+  it("still plays 60 recorded matches the way engine 1.2.0 did", () => {
+    expect(ENGINE_VERSION).toBe("1.2.0");
     const digests = cases.map(([mode, rulesetId]) => digest(setup, mode, rulesetId));
-    expect(digests).toEqual(["bee34a99", "df9ce026", "ede8381"]);
+    expect(digests).toEqual(["4a173327", "921d525c", "e29d5713"]);
   });
 
   it.each([
-    ["1v1", "standard_balanced", "83bed2c1"],
-    ["3v3", "chaos_tiktok", "cc1d391"],
-    ["royale", "chaos_tiktok", "2a4a1e32"],
+    ["1v1", "standard_balanced", "b19686d8"],
+    ["3v3", "chaos_tiktok", "1bbf427f"],
+    ["royale", "chaos_tiktok", "287793cf"],
   ] as const)("and 20 of %s on %s with abilities", (mode, rulesetId, expected) => {
     expect(digest(setupCasters, mode, rulesetId)).toBe(expected);
   });

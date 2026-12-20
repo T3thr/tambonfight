@@ -1,0 +1,54 @@
+[
+  {
+    "id": "street_crew",
+    "nameTh": "แก๊งปากซอย",
+    "tag": "faction.street",
+    "breakpoints": [
+      { "count": 2, "modifiers": [{ "stat": "speed", "bucket": "add", "value": 0.08 }] },
+      {
+        "count": 4,
+        "modifiers": [
+          { "stat": "speed", "bucket": "add", "value": 0.18 },
+          { "stat": "wall_slam", "bucket": "add", "value": 0.15 }
+        ]
+      },
+      {
+        "count": 6,
+        "modifiers": [
+          { "stat": "speed", "bucket": "add", "value": 0.25 },
+          { "stat": "wall_slam", "bucket": "add", "value": 0.3 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "temple_regulars",
+    "nameTh": "ขาประจำลานวัด",
+    "tag": "faction.temple",
+    "breakpoints": [
+      { "count": 2, "modifiers": [{ "stat": "skill_charge", "bucket": "add", "value": 0.08 }] },
+      { "count": 4, "modifiers": [{ "stat": "skill_charge", "bucket": "add", "value": 0.16 }] },
+      { "count": 6, "modifiers": [{ "stat": "skill_charge", "bucket": "add", "value": 0.25 }] }
+    ]
+  },
+  {
+    "id": "animal_instinct",
+    "nameTh": "สัญชาตญาณสัตว์",
+    "tag": "species.animal",
+    "breakpoints": [
+      { "count": 2, "modifiers": [{ "stat": "bounce_impulse", "bucket": "add", "value": 0.1 }] },
+      { "count": 4, "modifiers": [{ "stat": "bounce_impulse", "bucket": "add", "value": 0.2 }] },
+      { "count": 6, "modifiers": [{ "stat": "bounce_impulse", "bucket": "add", "value": 0.3 }] }
+    ]
+  },
+  {
+    "id": "human_teamwork",
+    "nameTh": "คนกันเอง",
+    "tag": "species.human",
+    "breakpoints": [
+      { "count": 2, "modifiers": [{ "stat": "armor", "bucket": "add", "value": 5 }] },
+      { "count": 4, "modifiers": [{ "stat": "armor", "bucket": "add", "value": 12 }] },
+      { "count": 6, "modifiers": [{ "stat": "armor", "bucket": "add", "value": 20 }] }
+    ]
+  }
+]

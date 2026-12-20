@@ -1,0 +1,16 @@
+{
+  "id": "ufo_master",
+  "nameTh": "ท่านจานบิน",
+  "tags": ["species.human", "faction.temple", "faction.scifi", "trait.wealth"],
+  "stats": {
+    "radius": 0.48,
+    "mass": 1.2,
+    "restitution": 0.4,
+    "cruiseSpeed": 4.3,
+    "maxHp": 103,
+    "contactDamage": { "min": 6, "max": 9 },
+    "contactCooldownTicks": 22
+  },
+  "abilities": ["merit_hammer", "ufo_beam_barrage", "vanish_without_trace", "fairground_fans"],
+  "primaryActiveId": "merit_hammer"
+}

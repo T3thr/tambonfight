@@ -1,0 +1,326 @@
+[
+  {
+    "id": "shadow_pack",
+    "nameTh": "เห่าเรียกพวก",
+    "tags": ["trait.pack"],
+    "trigger": { "kind": "charged", "chargeTicks": 360 },
+    "telegraphTicks": 24,
+    "delivery": { "kind": "self" },
+    "effects": [
+      {
+        "kind": "summon",
+        "unit": {
+          "radius": 0.26,
+          "mass": 0.4,
+          "restitution": 0.7,
+          "cruiseSpeed": 4.4,
+          "maxHp": 18,
+          "contactDamage": { "min": 3, "max": 5 },
+          "contactCooldownTicks": 24
+        },
+        "count": 2,
+        "maxAlive": 3,
+        "lifetimeTicks": 480
+      }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "temple_gratitude",
+    "nameTh": "รู้คุณข้าวก้นบาตร",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [
+      { "stat": "damage", "bucket": "mul", "value": 0.75, "when": { "defenderTags": ["faction.temple"] } },
+      { "stat": "regen", "bucket": "add", "value": 0.7, "when": { "zoneTags": ["zone.temple"] } }
+    ]
+  },
+  {
+    "id": "nine_lives",
+    "nameTh": "เก้าชีวิตทรงโจร",
+    "tags": ["trait.trickster"],
+    "trigger": { "kind": "charged", "chargeTicks": 420 },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [{ "kind": "grant_guard", "charges": 1, "durationTicks": 200 }],
+    "modifiers": []
+  },
+  {
+    "id": "bandit_counter",
+    "nameTh": "สวนกลับทรงโจร",
+    "tags": ["trait.trickster"],
+    "trigger": { "kind": "event", "on": "on_dodge" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [
+      { "kind": "apply_status", "statusId": "cat_zoomies", "stacks": 1, "to": "self" },
+      { "kind": "apply_status", "statusId": "revenge_claws", "stacks": 1, "to": "self" }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "hand_biter",
+    "nameTh": "สวบมือทาส",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "damage", "bucket": "mul", "value": 1.2, "when": { "defenderTags": ["species.human"] } }]
+  },
+  {
+    "id": "merit_hammer",
+    "nameTh": "ค้อนชิตัง เม ...โป้ง!",
+    "tags": ["trait.melee", "trait.aoe"],
+    "trigger": { "kind": "charged", "chargeTicks": 120 },
+    "telegraphTicks": 24,
+    "delivery": { "kind": "burst", "radius": 2.2, "arcDegrees": 150 },
+    "effects": [
+      { "kind": "damage", "amount": { "min": 8, "max": 12 } },
+      { "kind": "knockback", "impulse": 4 },
+      { "kind": "apply_status", "statusId": "merit", "stacks": 1, "to": "self" }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "ufo_beam_barrage",
+    "nameTh": "จานบินโดมทองยิงลำแสง",
+    "tags": ["trait.projectile", "trait.aoe"],
+    "trigger": { "kind": "overflow" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "projectiles", "count": 12, "spreadDegrees": 360, "speed": 11, "radius": 0.24, "lifetimeTicks": 90 },
+    "effects": [
+      { "kind": "damage", "amount": { "min": 14, "max": 20 } },
+      { "kind": "knockback", "impulse": 5 }
+    ],
+    "modifiers": [{ "stat": "damage", "bucket": "mul", "value": 0.6, "when": { "defenderTags": ["zone.alley"] } }]
+  },
+  {
+    "id": "vanish_without_trace",
+    "nameTh": "หนีหายไร้ร่องรอย",
+    "tags": ["trait.trickster"],
+    "trigger": { "kind": "hp_threshold", "hpRatio": 0.35, "maxUsesPerMatch": 1 },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [
+      {
+        "kind": "blink_decoy",
+        "unit": {
+          "radius": 0.48,
+          "mass": 1.2,
+          "restitution": 0.4,
+          "cruiseSpeed": 1.5,
+          "maxHp": 20,
+          "contactDamage": { "min": 0, "max": 0 },
+          "contactCooldownTicks": 60
+        },
+        "lifetimeTicks": 240,
+        "distance": 5,
+        "clearance": 0.3
+      }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "fairground_fans",
+    "nameTh": "แฟนคลับงานวัดเพียบ",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "skill_charge", "bucket": "add", "value": 0.2, "when": { "zoneTags": ["zone.temple"] } }]
+  },
+  {
+    "id": "fan_bodyguards",
+    "nameTh": "พี่สาวชาวเน็ตช่วยด้วย!",
+    "tags": ["trait.protector"],
+    "trigger": { "kind": "charged", "chargeTicks": 540 },
+    "telegraphTicks": 24,
+    "delivery": { "kind": "self" },
+    "effects": [
+      {
+        "kind": "summon",
+        "unit": {
+          "radius": 0.34,
+          "mass": 0.9,
+          "restitution": 0.6,
+          "cruiseSpeed": 3.2,
+          "maxHp": 24,
+          "contactDamage": { "min": 2, "max": 4 },
+          "contactCooldownTicks": 30
+        },
+        "tags": ["species.human", "trait.protector"],
+        "count": 2,
+        "maxAlive": 2,
+        "lifetimeTicks": 480
+      }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "hippo_tantrum",
+    "nameTh": "ขี้เหวี่ยง",
+    "tags": ["trait.melee"],
+    "trigger": { "kind": "event", "on": "on_hit" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [{ "kind": "apply_status", "statusId": "rage", "stacks": 1, "to": "self" }],
+    "modifiers": []
+  },
+  {
+    "id": "hippo_tease",
+    "nameTh": "ขี้อ้อน",
+    "tags": ["trait.aoe"],
+    "trigger": { "kind": "charged", "chargeTicks": 420 },
+    "telegraphTicks": 18,
+    "delivery": { "kind": "burst", "radius": 3.5, "arcDegrees": 360 },
+    "effects": [
+      { "kind": "apply_status", "statusId": "taunted", "stacks": 1, "to": "target", "requireTargetTags": ["faction.zoo"] },
+      { "kind": "apply_status", "statusId": "taunted", "stacks": 1, "to": "target", "requireTargetTags": ["species.human"] }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "lagoon_darling",
+    "nameTh": "ลูกรักบึงน้ำ",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "regen", "bucket": "add", "value": 1.5, "when": { "zoneTags": ["zone.water"] } }]
+  },
+  {
+    "id": "strict_checkpoint",
+    "nameTh": "ตั้งด่านกวดขัน",
+    "tags": ["trait.aoe", "trait.checkpoint"],
+    "trigger": { "kind": "charged", "chargeTicks": 420 },
+    "telegraphTicks": 30,
+    "delivery": { "kind": "zone", "radius": 1.3, "durationTicks": 300 },
+    "effects": [
+      {
+        "kind": "purge",
+        "matchTags": ["status.buff"],
+        "requireTargetTags": ["status.intoxicated"],
+        "bonusDamagePerPurged": 6
+      },
+      { "kind": "damage", "amount": { "min": 9, "max": 13 } },
+      { "kind": "apply_status", "statusId": "rooted", "stacks": 1, "to": "target" },
+      { "kind": "apply_status", "statusId": "ticketed", "stacks": 1, "to": "target" }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "ticket_book",
+    "nameTh": "ใบสั่งติดมือ",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "zone_radius", "bucket": "mul", "value": 1.3, "when": { "zoneTags": ["zone.road"] } }]
+  },
+  {
+    "id": "short_shotgun",
+    "nameTh": "ลูกซองสั้นสั่งสอน",
+    "tags": ["trait.projectile", "trait.weapon.shotgun"],
+    "trigger": { "kind": "charged", "chargeTicks": 330 },
+    "telegraphTicks": 30,
+    "delivery": { "kind": "projectiles", "count": 5, "spreadDegrees": 36, "speed": 16, "radius": 0.12, "lifetimeTicks": 18 },
+    "effects": [
+      { "kind": "damage", "amount": { "min": 3, "max": 5 } },
+      { "kind": "knockback", "impulse": 4 },
+      { "kind": "apply_status", "statusId": "stunned", "stacks": 1, "to": "target" }
+    ],
+    "modifiers": [
+      { "stat": "damage", "bucket": "mul", "value": 1.75, "when": { "defenderTags": ["trait.pack"] } },
+      { "stat": "wall_slam", "bucket": "add", "value": 0.5 },
+      { "stat": "wall_slam", "bucket": "add", "value": 0.25, "when": { "defenderTags": ["zone.alley"] } }
+    ]
+  },
+  {
+    "id": "village_turf",
+    "nameTh": "หวงพื้นที่",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "damage", "bucket": "add", "value": 0.2, "when": { "allyBelowHpRatio": 0.4 } }]
+  },
+  {
+    "id": "cut_in_dash",
+    "nameTh": "ซอกแซกปาดหน้า",
+    "tags": ["trait.melee", "trait.vehicle"],
+    "trigger": { "kind": "charged", "chargeTicks": 270 },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "dash", "speed": 9, "durationTicks": 42 },
+    "effects": [
+      { "kind": "damage", "amount": { "min": 12, "max": 17 } },
+      { "kind": "knockback", "impulse": 5 }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "slipstream_trail",
+    "nameTh": "ลมท้ายวิน",
+    "tags": ["trait.vehicle"],
+    "trigger": { "kind": "charged", "chargeTicks": 270 },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "trail", "radius": 0.55, "nodeIntervalTicks": 5, "nodeLifetimeTicks": 120 },
+    "effects": [{ "kind": "apply_status", "statusId": "slipstream", "stacks": 1, "to": "allies" }],
+    "modifiers": []
+  },
+  {
+    "id": "ricochet_rhythm",
+    "nameTh": "ชิ่งกำแพงเร่งเครื่อง",
+    "tags": ["trait.vehicle"],
+    "trigger": { "kind": "event", "on": "on_wall_bounce" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [{ "kind": "apply_status", "statusId": "ricochet_rush", "stacks": 1, "to": "self" }],
+    "modifiers": []
+  },
+  {
+    "id": "alley_local",
+    "nameTh": "เจ้าถิ่นรู้ทาง",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [{ "stat": "speed", "bucket": "add", "value": 0.2, "when": { "zoneTags": ["zone.alley"] } }]
+  },
+  {
+    "id": "canal_tail_whip",
+    "nameTh": "ฟาดหางน้ำครำ",
+    "tags": ["trait.aoe", "trait.toxin"],
+    "trigger": { "kind": "charged", "chargeTicks": 360 },
+    "telegraphTicks": 24,
+    "delivery": { "kind": "zone", "radius": 1.6, "durationTicks": 300 },
+    "effects": [
+      { "kind": "damage", "amount": { "min": 8, "max": 12 } },
+      { "kind": "apply_status", "statusId": "slowed", "stacks": 1, "to": "target" },
+      { "kind": "apply_status", "statusId": "intoxicated", "stacks": 1, "to": "target" }
+    ],
+    "modifiers": []
+  },
+  {
+    "id": "thick_hide",
+    "nameTh": "หนังเหนียวเดินอืด",
+    "tags": [],
+    "trigger": { "kind": "passive" },
+    "telegraphTicks": 0,
+    "delivery": { "kind": "self" },
+    "effects": [],
+    "modifiers": [
+      { "stat": "tenacity", "bucket": "add", "value": 67 },
+      { "stat": "speed", "bucket": "mul", "value": 1.17, "when": { "requiredStatuses": ["status.cc.soft.slow"] } },
+      { "stat": "regen", "bucket": "add", "value": 1.5, "when": { "zoneTags": ["zone.water"] } }
+    ]
+  }
+]

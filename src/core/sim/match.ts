@@ -43,12 +43,12 @@ export interface MatchContent extends Partial<Registry> {
 
 export function createMatch(
   config: MatchConfig,
-  { ruleset, map, roster, abilities = [], statuses = [], synergies = [] }: MatchContent,
+  { ruleset, map, roster, abilities = [], statuses = [], synergies = [], zoneEffects = [] }: MatchContent,
 ): MatchState {
   if (config.rulesetId !== ruleset.id || config.mapId !== map.id) {
     throw new Error(`Match wants ${config.rulesetId} on ${config.mapId}, got ${ruleset.id} on ${map.id}`);
   }
-  const registry = { abilities, statuses, synergies };
+  const registry = { abilities, statuses, synergies, zoneEffects };
   const issues = registryIssues(registry, roster);
   if (issues.length > 0) throw new Error(`Broken match data: ${issues.join("; ")}`);
 

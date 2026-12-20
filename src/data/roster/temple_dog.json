@@ -1,0 +1,16 @@
+{
+  "id": "temple_dog",
+  "nameTh": "หมาวัด",
+  "tags": ["species.animal", "faction.temple", "faction.street", "trait.pack", "trait.melee"],
+  "stats": {
+    "radius": 0.42,
+    "mass": 1,
+    "restitution": 0.6,
+    "cruiseSpeed": 4.8,
+    "maxHp": 117,
+    "contactDamage": { "min": 10, "max": 15 },
+    "contactCooldownTicks": 18
+  },
+  "abilities": ["shadow_pack", "temple_gratitude"],
+  "primaryActiveId": "shadow_pack"
+}

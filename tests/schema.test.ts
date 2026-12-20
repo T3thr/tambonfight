@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
-import { abilitySchema, statusSchema, synergySchema } from "../src/core/schema/gas";
+import { abilitySchema, statusSchema, synergySchema, zoneEffectSchema } from "../src/core/schema/gas";
 import { matchConfigSchema } from "../src/core/schema/match";
 import { rosterEntrySchema } from "../src/core/schema/roster";
 import { rulesetSchema } from "../src/core/schema/ruleset";
@@ -203,6 +203,14 @@ describe("M2 primitives", () => {
     expect(problems(synergySchema, steps(2, 4, 6))).toEqual([]);
     expect(problems(synergySchema, steps(4, 2))).toEqual(["breakpoints"]);
     expect(problems(synergySchema, steps(3))).toEqual(["breakpoints.0.count"]);
+  });
+
+  it("holds a zone effect to a zone tag and at least one modifier", () => {
+    const slow = { stat: "speed", bucket: "mul", value: 0.8, when: { excludeTags: ["trait.water"] } };
+    const effect = { id: "wading", zoneTag: "zone.water", modifiers: [slow] };
+    expect(problems(zoneEffectSchema, effect)).toEqual([]);
+    expect(problems(zoneEffectSchema, { ...effect, zoneTag: "trait.water" })).toEqual(["zoneTag"]);
+    expect(problems(zoneEffectSchema, { ...effect, modifiers: [] })).toEqual(["modifiers"]);
   });
 });
 
