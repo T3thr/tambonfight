@@ -96,18 +96,24 @@ export function sweepCircle(c: Collider, px: number, py: number, dx: number, dy:
   const hx = lx + vx * t;
   const hy = ly + vy * t;
   if (Math.abs(hx) > c.hw && Math.abs(hy) > c.hh) {
-    const fx = lx - (hx > 0 ? c.hw : -c.hw);
-    const fy = ly - (hy > 0 ? c.hh : -c.hh);
-    const a = vx * vx + vy * vy;
-    const b = fx * vx + fy * vy;
-    const discriminant = b * b - a * (fx * fx + fy * fy - r * r);
-    if (b >= 0 || discriminant <= 0) return null;
-    t = (-b - Math.sqrt(discriminant)) / a;
-    if (t > 1) return null;
-    nx = (fx + vx * t) / r;
-    ny = (fy + vy * t) / r;
+    const arc = cornerArcHit(lx - (hx > 0 ? c.hw : -c.hw), ly - (hy > 0 ? c.hh : -c.hh), vx, vy, r);
+    if (!arc) return null;
+    t = arc.t;
+    nx = arc.nx;
+    ny = arc.ny;
   }
   return { t, nx: nx * c.ux - ny * c.uy, ny: nx * c.uy + ny * c.ux };
+}
+
+/** Contact with a corner arc of radius r, from (fx, fy) relative to the corner, in local unrotated axes. */
+function cornerArcHit(fx: number, fy: number, vx: number, vy: number, r: number): Hit | null {
+  const a = vx * vx + vy * vy;
+  const b = fx * vx + fy * vy;
+  const discriminant = b * b - a * (fx * fx + fy * fy - r * r);
+  if (b >= 0 || discriminant <= 0) return null;
+  const t = (-b - Math.sqrt(discriminant)) / a;
+  if (t > 1) return null;
+  return { t, nx: (fx + vx * t) / r, ny: (fy + vy * t) / r };
 }
 
 /** sweepCircle for sensors: solids let an overlapping circle leave, but a sensor has been touched at once. */

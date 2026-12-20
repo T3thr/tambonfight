@@ -10,7 +10,10 @@ export interface Candidate {
   isSummon: boolean;
 }
 
-const tier = ({ tags, isSummon }: Candidate) => (hasTag(tags, "trait.protector") ? 0 : isSummon ? 2 : 1);
+const tier = ({ tags, isSummon }: Candidate) => {
+  if (hasTag(tags, "trait.protector")) return 0;
+  return isSummon ? 2 : 1;
+};
 
 /**
  * Whom to go for: protectors, then fighters, then summons. Within a tier the nearest in sight, and between

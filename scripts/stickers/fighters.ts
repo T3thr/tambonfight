@@ -93,10 +93,11 @@ function banditCat(s: State): Sticker {
     ko: "M220 294 C180 290 160 270 148 252",
   };
   const [hx, hy] = hand[s];
+  const fishTurn: PerState<number> = { idle: 8, charge: 8, hit: 8, skill: -28, win: -70, ko: 8 };
   const fish = at(
     hx + 6,
     hy,
-    s === "skill" ? -28 : s === "win" ? -70 : 8,
+    fishTurn[s],
     shape("M-66 4 L-92 -20 L-86 4 L-92 28Z", "#6FA3B8") +
       shape("M-72 4 C-46 -28 20 -34 58 0 C24 36 -44 36 -72 4Z", "#8FC0CF") +
       patch("M-58 8 C-30 30 22 28 50 2 C20 12 -30 14 -58 8Z", "#EEF3F2") +
@@ -148,7 +149,11 @@ function ufoMaster(s: State): Sticker {
       line("M-32 -148 V-90 M32 -148 V-90", 6) +
       star(0, -119, 17),
   );
-  const off = s === "win" ? "M196 292 C158 270 142 238 148 206" : s === "hit" || s === "ko" ? "M196 292 C160 286 138 262 126 236" : "M196 296 C164 306 150 326 160 346";
+  const raised = "M196 292 C158 270 142 238 148 206";
+  const flung = "M196 292 C160 286 138 262 126 236";
+  const lowered = "M196 296 C164 306 150 326 160 346";
+  const offArm: PerState<string> = { idle: lowered, charge: lowered, hit: flung, skill: lowered, win: raised, ko: flung };
+  const off = offArm[s];
   const lit = s === "skill" || s === "win" || s === "charge";
   return {
     head: { x: 254, y: 172, reach: 104 },
@@ -184,7 +189,17 @@ function ufoMaster(s: State): Sticker {
 function bouncyHippo(s: State): Sticker {
   const hide = "#8D8A9B";
   const pink = "#E6A7AE";
-  const gape = s === "skill" ? 40 : s === "win" ? 22 : s === "hit" ? 14 : 0;
+  const gapes: PerState<number> = { idle: 0, charge: 0, hit: 14, skill: 40, win: 22, ko: 0 };
+  const gape = gapes[s];
+  const grin = "M300 254 C340 284 410 284 446 252";
+  const lips: PerState<string> = {
+    idle: grin,
+    charge: "M300 270 C350 254 410 254 444 264",
+    hit: grin,
+    skill: grin,
+    win: grin,
+    ko: "M300 262 q18 -12 36 0 t36 0 t36 0 t30 -2",
+  };
   const leg = (x: number) => {
     const sides = `M${x - 30} 380 V426 Q${x - 30} 438 ${x - 18} 438 H${x + 20} Q${x + 32} 438 ${x + 32} 426 V380`;
     return patch(`${sides}Z`, hide) + line(sides) + line(`M${x - 8} 428 V436 M${x + 10} 428 V436`, 5);
@@ -211,7 +226,7 @@ function bouncyHippo(s: State): Sticker {
       patch("M296 236 C314 206 380 196 432 202 C456 214 458 246 446 264 C424 290 360 290 322 278 C298 268 290 252 296 236Z", pink) +
       oval(396, 222, 8, 11, INK, 2) +
       oval(434, 220, 7, 10, INK, 2) +
-      (gape > 0 ? "" : box(320, 270, 18, 24, 6, "#FFFFFF", 6) + box(408, 268, 18, 24, 6, "#FFFFFF", 6) + line(s === "ko" ? "M300 262 q18 -12 36 0 t36 0 t36 0 t30 -2" : s === "charge" ? "M300 270 C350 254 410 254 444 264" : "M300 254 C340 284 410 284 446 252", 8)) +
+      (gape > 0 ? "" : box(320, 270, 18, 24, 6, "#FFFFFF", 6) + box(408, 268, 18, 24, 6, "#FFFFFF", 6) + line(lips[s], 8)) +
       eyes(s, { left: [290, 170], right: [358, 166], r: 23 }) +
       patch("M244 206 C252 196 268 196 274 208 C268 220 250 220 244 206Z", "#F0808A") +
       limb("M252 108 L190 84", "#F2709C", 15) +
@@ -234,6 +249,8 @@ function checkpointCop(s: State): Sticker {
       patch("M-9 -118 h18 v24 h-18Z M-9 -72 h18 v24 h-18Z M-9 -28 h18 v22 h-18Z", RED),
   );
   const shades = s !== "hit" && s !== "ko";
+  const brow = s === "idle" ? "M204 152 Q230 144 254 152 M282 152 Q308 144 332 152" : "M204 144 L254 158 M282 158 L332 144";
+  const browLine = s === "win" ? "" : line(brow, 11);
   const cone = at(
     132,
     s === "win" ? 246 : 388,
@@ -265,7 +282,7 @@ function checkpointCop(s: State): Sticker {
           shape("M278 166 H334 C336 192 324 206 306 206 C290 206 276 196 278 166Z", "#23242B", 7) +
           line("M256 172 H280", 8) +
           line("M214 178 L228 178 M290 178 L304 178", 6, "#8FB4C9") +
-          (s === "win" ? "" : line(s === "idle" ? "M204 152 Q230 144 254 152 M282 152 Q308 144 332 152" : "M204 144 L254 158 M282 158 L332 144", 11))
+          browLine
         : eyes(s, { left: [232, 184], right: [304, 182], r: 22 })) +
       shape("M222 222 C232 208 252 208 268 216 C284 208 304 208 314 222 C302 232 284 230 268 224 C252 230 234 232 222 222Z", "#3A2A20", 6) +
       mouth(s, 270, 238, 40) +
@@ -327,7 +344,8 @@ function villageChief(s: State): Sticker {
 /** พี่วินปากซอย: an orange-vested motorcycle taxi rider glued to a small scooter. */
 function alleyRider(s: State): Sticker {
   const vest = "#F07A28";
-  const tilt = s === "skill" ? -10 : s === "charge" ? -4 : s === "win" ? -16 : 0;
+  const tilts: PerState<number> = { idle: 0, charge: -4, hit: 0, skill: -10, win: -16, ko: 0 };
+  const tilt = tilts[s];
   const wheel = (x: number) => oval(x, 404, 36, 36, "#2C2D33") + dot(x, 404, 17, "#A9B4C0") + dot(x, 404, 6, INK);
   const free: PerState<string | null> = {
     idle: null,
@@ -338,6 +356,7 @@ function alleyRider(s: State): Sticker {
     ko: "M262 246 C300 224 320 198 326 172",
   };
   const loose = free[s];
+  const fist = s === "win" ? oval(336, 130, 18, 18, SKIN) : oval(328, 164, 17, 17, SKIN);
   const puff = (x: number, y: number, r: number) => oval(x, y, r, r * 0.86, "#E4E1DA", 6);
   const bike =
     (s === "skill" || s === "charge" ? puff(58, 372, 17) + puff(86, 386, 12) : "") +
@@ -362,7 +381,7 @@ function alleyRider(s: State): Sticker {
     patch("M200 122 C222 104 252 102 274 108 C246 108 222 116 208 130Z", "#DDEEF3") +
     line("M140 120 C152 96 176 84 200 82", 9, "#F0808A") +
     (loose
-      ? limb(loose, vest, 28) + (s === "win" ? oval(336, 130, 18, 18, SKIN) : oval(328, 164, 17, 17, SKIN))
+      ? limb(loose, vest, 28) + fist
       : limb("M216 252 C252 278 288 268 316 246", vest, 28) + oval(320, 244, 17, 16, SKIN));
   return {
     head: { x: 212, y: 146, reach: 118 },
@@ -385,6 +404,16 @@ function canalMonitor(s: State): Sticker {
   };
   const leg = (x: number, foot: number) => limb(`M${x} 372 C${x + foot * 0.2} 396 ${x + foot * 0.6} 408 ${x + foot} 418`, hide, 28) + line(`M${x + foot - 12} 430 h-10 M${x + foot + 2} 434 v4 M${x + foot + 14} 430 h12`, 9);
   const taper = (d: string) => limb(d, hide, 30);
+  const jaw = () => {
+    if (s === "skill" || s === "win") {
+      return shape("M330 190 C350 236 410 246 448 226 L452 192Z", "#8E1F2B") + patch("M352 206 C376 222 414 226 438 216 L440 206Z", "#F0808A");
+    }
+    return s === "hit" ? shape("M340 192 C356 218 404 226 440 212 L446 190Z", "#8E1F2B") : "";
+  };
+  const lip = () => {
+    if (s === "ko") return line("M360 194 q12 -10 24 0 t24 0 t24 0", 7) + shape("M396 196 q-2 24 12 24 q14 0 11 -25Z", "#F0808A", 6);
+    return s === "idle" || s === "charge" ? line("M348 188 C380 198 420 196 454 184", 7) : "";
+  };
   return {
     head: { x: 348, y: 172, reach: 88 },
     art:
@@ -398,14 +427,10 @@ function canalMonitor(s: State): Sticker {
       leg(218, -20) +
       leg(362, 26) +
       (s === "win" || s === "hit" || s === "ko" ? "" : line("M444 196 C466 200 474 206 484 198 M466 202 C474 210 480 214 486 214", 7, RED)) +
-      (s === "skill" || s === "win"
-        ? shape("M330 190 C350 236 410 246 448 226 L452 192Z", "#8E1F2B") + patch("M352 206 C376 222 414 226 438 216 L440 206Z", "#F0808A")
-        : s === "hit"
-          ? shape("M340 192 C356 218 404 226 440 212 L446 190Z", "#8E1F2B")
-          : "") +
+      jaw() +
       shape("M280 166 C280 126 312 102 352 104 C388 106 404 124 416 142 C446 146 464 162 462 182 C458 202 420 206 372 206 C318 208 282 200 280 166Z", hide) +
       oval(444, 162, 5, 5, INK, 2) +
-      (s === "ko" ? line("M360 194 q12 -10 24 0 t24 0 t24 0", 7) + shape("M396 196 q-2 24 12 24 q14 0 11 -25Z", "#F0808A", 6) : s === "idle" || s === "charge" ? line("M348 188 C380 198 420 196 454 184", 7) : "") +
+      lip() +
       [[300, 150], [306, 182], [330, 194]].map(([x, y]) => dot(x!, y!, 6, spot)).join("") +
       eyes(s, { left: [336, 142], right: [388, 140], r: 19, iris: "#B23A32" }) +
       shape("M304 108 C290 84 306 66 330 72 C338 56 362 58 366 78 C386 76 394 96 380 110 C356 100 328 100 304 108Z", "#5FA85A") +

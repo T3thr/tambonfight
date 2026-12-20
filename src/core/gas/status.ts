@@ -50,19 +50,30 @@ export function applyStatus(unit: Unit, { def, stacks, sourceId }: Application, 
         refresh(current, fresh);
       }
       break;
-    case "AdditiveIntensity": {
-      const gain = def.onOverflow ? stacks * rules.stackGainMultiplier : stacks;
-      const target = current ?? { ...fresh, stacks: 0 };
-      if (!current) unit.statuses.push(target);
-      target.stacks = Math.min(def.maxStacks, target.stacks + gain);
-      refresh(target, fresh);
-      if (!def.onOverflow || target.stacks < def.maxStacks) break;
-      target.stacks -= def.onOverflow.consumeStacks;
-      if (target.stacks <= 0) unit.statuses = unit.statuses.filter((status) => status !== target);
-      return { applied: true, overflow: def.onOverflow };
-    }
+    case "AdditiveIntensity":
+      return intensify(unit, fresh, current, stacks, rules);
   }
   return { applied: true, overflow: null };
+}
+
+/** AdditiveIntensity: stacks pile up, and filling them spends some and casts the overflow ability. */
+function intensify(
+  unit: Unit,
+  fresh: ActiveStatus,
+  current: ActiveStatus | undefined,
+  stacks: number,
+  rules: StatusRules,
+): Outcome {
+  const { def } = fresh;
+  const gain = def.onOverflow ? stacks * rules.stackGainMultiplier : stacks;
+  const target = current ?? { ...fresh, stacks: 0 };
+  if (!current) unit.statuses.push(target);
+  target.stacks = Math.min(def.maxStacks, target.stacks + gain);
+  refresh(target, fresh);
+  if (!def.onOverflow || target.stacks < def.maxStacks) return { applied: true, overflow: null };
+  target.stacks -= def.onOverflow.consumeStacks;
+  if (target.stacks <= 0) unit.statuses = unit.statuses.filter((status) => status !== target);
+  return { applied: true, overflow: def.onOverflow };
 }
 
 /** A later application never cuts short what is already running. Diminishing returns would otherwise do that. */

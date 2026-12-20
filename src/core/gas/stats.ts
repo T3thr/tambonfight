@@ -45,7 +45,9 @@ function buckets(holder: Unit, stat: Stat, hit: HitTags | undefined, extra: read
   let context = hit;
   const collect = (modifiers: readonly Modifier[], stacks: number) => {
     for (const modifier of modifiers) {
-      if (modifier.stat !== stat || !applies(modifier, holder, (context ??= alone(holder)))) continue;
+      if (modifier.stat !== stat) continue;
+      context ??= alone(holder);
+      if (!applies(modifier, holder, context)) continue;
       if (modifier.bucket === "add") add += modifier.value * stacks;
       else for (let i = 0; i < stacks; i++) mul *= modifier.value;
     }

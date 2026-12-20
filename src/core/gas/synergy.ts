@@ -9,6 +9,6 @@ export function synergyModifiers(
   const distinct = drafted.filter((entry, i) => drafted.findIndex((other) => other.id === entry.id) === i);
   return synergies.flatMap(({ tag, breakpoints }) => {
     const count = distinct.filter((entry) => hasTag(entry.tags, tag)).length;
-    return breakpoints.filter((step) => step.count <= count).at(-1)?.modifiers ?? [];
+    return breakpoints.findLast((step) => step.count <= count)?.modifiers ?? [];
   });
 }

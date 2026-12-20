@@ -7,12 +7,12 @@ export interface Vec2 {
 export const EPSILON = 1e-9;
 
 export function clamp(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value;
+  return Math.min(max, Math.max(min, value));
 }
 
 /** Use this and never Math.hypot, whose rounding the language leaves to each engine. */
 export function length(x: number, y: number): number {
-  return Math.sqrt(x * x + y * y);
+  return Math.sqrt(x * x + y * y); // NOSONAR S7769: Math.hypot rounding is engine-dependent (docs/03 §1)
 }
 
 /** Unit vector along (x, y), or `fallback` when the input has no direction. */

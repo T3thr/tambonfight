@@ -55,21 +55,23 @@ export function layTrails(state: MatchState): void {
 
 /** Affect whoever came into a field this tick, anywhere along their way. Leaving and returning counts again. */
 export function senseFields(state: MatchState): void {
-  for (const { cast, collider, damage, inside } of state.fields) {
-    for (const body of state.bodies) {
-      if (body.entityId === cast.casterId) continue;
-      const { heading, path, position, stats } = body;
-      const was = inside.indexOf(body.entityId);
-      const is = nearestSurface(collider, position.x, position.y).distance < stats.radius;
-      if (is && was < 0) inside.push(body.entityId);
-      if (!is && was >= 0) inside.splice(was, 1);
-      if (was >= 0 || !(is || pathTouches(collider, path, stats.radius))) continue;
+  for (const field of state.fields) {
+    for (const body of state.bodies) senseField(state, field, body);
+  }
+}
 
-      if (body.teamId === cast.teamId) giveFriendly(state, cast, body, "allies");
-      else {
-        const push = normalize(position.x - collider.x, position.y - collider.y, heading);
-        landCast(state, cast, body, { base: damage, push, cause: "ability" });
-      }
-    }
+function senseField(state: MatchState, { cast, collider, damage, inside }: Field, body: Body): void {
+  if (body.entityId === cast.casterId) return;
+  const { heading, path, position, stats } = body;
+  const was = inside.indexOf(body.entityId);
+  const is = nearestSurface(collider, position.x, position.y).distance < stats.radius;
+  if (is && was < 0) inside.push(body.entityId);
+  if (!is && was >= 0) inside.splice(was, 1);
+  if (was >= 0 || !(is || pathTouches(collider, path, stats.radius))) return;
+
+  if (body.teamId === cast.teamId) giveFriendly(state, cast, body, "allies");
+  else {
+    const push = normalize(position.x - collider.x, position.y - collider.y, heading);
+    landCast(state, cast, body, { base: damage, push, cause: "ability" });
   }
 }

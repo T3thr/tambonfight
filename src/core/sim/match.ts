@@ -189,6 +189,23 @@ function substepsNeeded(bodies: Body[]): number {
 
 /** Apply everything queued this tick at once, then decide whether the match is over. */
 function resolveTick(state: MatchState): void {
+  applyPendingHealth(state);
+  settleSolids(state);
+
+  const fallen = state.bodies.filter((body) => body.hp <= 0);
+  for (const { entityId, position } of fallen) state.events.push({ type: "KO", tick: state.tick, entityId, at: position });
+  state.bodies = state.bodies.filter((body) => body.hp > 0);
+  for (const { entityId, teamId } of fallen.filter(isFighter)) {
+    for (const body of state.bodies) if (body.teamId === teamId) raise(state, body.entityId, "on_ally_fall", entityId);
+  }
+
+  const standing = new Set(state.bodies.filter(isFighter).map((body) => body.teamId));
+  if (standing.size === 1) finish(state, [...standing][0]!, "knockout");
+  else if (standing.size === 0) finish(state, photoFinish(fallen), "knockout");
+  else if (state.tick >= state.ruleset.maxTicks) finish(state, healthiestTeam(state), "time_limit");
+}
+
+function applyPendingHealth(state: MatchState): void {
   for (const entry of state.pendingDamage) {
     const body = state.bodies.find((candidate) => candidate.entityId === entry.entityId);
     if (body) body.hp -= entry.amount;
@@ -203,7 +220,9 @@ function resolveTick(state: MatchState): void {
     state.events.push({ type: "HEAL", tick: state.tick, entityId, amount: healed });
   }
   state.pendingHeals = [];
+}
 
+function settleSolids(state: MatchState): void {
   for (const solid of state.solids) {
     solid.hp -= solid.pendingDamage;
     solid.pendingDamage = 0;
@@ -214,18 +233,6 @@ function resolveTick(state: MatchState): void {
     state.events.push({ type: "PROP_SHATTER", tick: state.tick, propId: solid.id, at });
     return false;
   });
-
-  const fallen = state.bodies.filter((body) => body.hp <= 0);
-  for (const { entityId, position } of fallen) state.events.push({ type: "KO", tick: state.tick, entityId, at: position });
-  state.bodies = state.bodies.filter((body) => body.hp > 0);
-  for (const { entityId, teamId } of fallen.filter(isFighter)) {
-    for (const body of state.bodies) if (body.teamId === teamId) raise(state, body.entityId, "on_ally_fall", entityId);
-  }
-
-  const standing = new Set(state.bodies.filter(isFighter).map((body) => body.teamId));
-  if (standing.size === 1) finish(state, [...standing][0]!, "knockout");
-  else if (standing.size === 0) finish(state, photoFinish(fallen), "knockout");
-  else if (state.tick >= state.ruleset.maxTicks) finish(state, healthiestTeam(state), "time_limit");
 }
 
 const isFighter = (body: Body) => body.ownerId === body.entityId;

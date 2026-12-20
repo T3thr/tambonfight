@@ -7,7 +7,7 @@ export const idSchema = z.string().regex(/^[a-z][a-z0-9_]*$/, "must be lowercase
 export const thaiSchema = z.string().regex(/[\u0E00-\u0E7F]/, "must be written in Thai");
 
 const tag = (namespaces: string) =>
-  z.string().regex(new RegExp(`^(${namespaces})(\\.[a-z][a-z0-9_]*)+$`), `must be a dotted tag under ${namespaces}`);
+  z.string().regex(new RegExp(String.raw`^(${namespaces})(\.[a-z][a-z0-9_]*)+$`), `must be a dotted tag under ${namespaces}`);
 
 export const tagSchema = tag("species|faction|trait|status|zone");
 export const statusTagSchema = tag("status");

@@ -55,7 +55,7 @@ function symmetryIssues(map: MapDefinition): string[] {
   }
   map.spawns.forEach((spawn, slot) => {
     const image = map.spawns[slot ^ 1];
-    if (!image || image.x !== spawn.x * sx || image.y !== spawn.y * sy) {
+    if (image?.x !== spawn.x * sx || image.y !== spawn.y * sy) {
       issues.push(`spawn ${slot} is not the ${map.symmetry} image of spawn ${slot ^ 1}`);
     }
   });

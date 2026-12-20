@@ -36,11 +36,16 @@ export function startDash(body: Body, direction: Vec2, speed: number, ticks: num
   body.heading = heading;
 }
 
+function relaxRate(body: Body): number {
+  if (body.dash) return DASH_SPEED_RELAX;
+  return body.knockback ? KNOCKBACK_SPEED_RELAX : SPEED_RELAX;
+}
+
 /** Pull each body's speed toward what it wants. Direction changes only at contacts, which keeps paths readable. */
 export function relaxSpeeds(state: MatchState): void {
   for (const body of state.bodies) {
     const { heading, knockback } = body;
-    const rate = body.dash ? DASH_SPEED_RELAX : knockback ? KNOCKBACK_SPEED_RELAX : SPEED_RELAX;
+    const rate = relaxRate(body);
     const current = length(body.velocity.x, body.velocity.y);
     const speed = current + (targetSpeed(body) - current) * rate;
     if (knockback && speed <= cruiseSpeed(body) * KNOCKBACK_END_SPEED_FACTOR) body.knockback = null;

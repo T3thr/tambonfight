@@ -15,7 +15,7 @@ export function firstHit(solids: Solid[], from: Vec2, dx: number, dy: number, ra
   for (const solid of solids) {
     const hit = sweepCircle(solid.collider, from.x, from.y, dx, dy, radius);
     if (!hit || (first && hit.t > first.t)) continue;
-    if (first && hit.t === first.t) {
+    if (hit.t === first?.t) {
       first.nx += hit.nx;
       first.ny += hit.ny;
       first.solids.push(solid);

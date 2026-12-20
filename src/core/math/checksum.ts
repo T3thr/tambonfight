@@ -34,20 +34,22 @@ export function checksum(value: unknown, hash = FNV_OFFSET): number {
       return hashByte(hash, value ? 1 : 0);
     case "undefined":
       return hashByte(hash, 2);
-    case "object": {
-      if (value === null) return hashByte(hash, 3);
-      if (!Array.isArray(value)) {
-        // A Map or Set has no own values, so it would hash as [] and hide whatever it holds.
-        const proto: unknown = Object.getPrototypeOf(value);
-        if (proto !== Object.prototype && proto !== null) throw new TypeError("Cannot checksum a non-plain object");
-      }
-      // Names count too: with optional fields, { isTaunt: true } and { consumeOnHit: true } would otherwise be equal.
-      const items = Array.isArray(value) ? value : Object.entries(value).flat();
-      hash = hashNumber(hash, items.length);
-      for (const item of items) hash = checksum(item, hash);
-      return hash;
-    }
+    case "object":
+      return value === null ? hashByte(hash, 3) : hashObject(value, hash);
     default:
       throw new TypeError(`Cannot checksum a ${typeof value}`);
   }
+}
+
+function hashObject(value: object, hash: number): number {
+  if (!Array.isArray(value)) {
+    // A Map or Set has no own values, so it would hash as [] and hide whatever it holds.
+    const proto: unknown = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) throw new TypeError("Cannot checksum a non-plain object");
+  }
+  // Names count too: with optional fields, { isTaunt: true } and { consumeOnHit: true } would otherwise be equal.
+  const items: unknown[] = Array.isArray(value) ? value : Object.entries(value).flat();
+  hash = hashNumber(hash, items.length);
+  for (const item of items) hash = checksum(item, hash);
+  return hash;
 }

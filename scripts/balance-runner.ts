@@ -213,5 +213,6 @@ if (duels.timeouts > MAX_TIMEOUT_SHARE * matchCount) problems.push(`${duels.time
 const shortest = Math.min(...duels.seconds);
 if (shortest < MIN_DUEL_SECONDS) problems.push(`the shortest duel lasted ${shortest.toFixed(1)} s`);
 
-console.log(problems.length > 0 ? `\nFAIL\n${problems.map((problem) => `     ${problem}`).join("\n")}` : "\nPASS all 8 fighters in band");
+const indented = problems.map((problem) => `     ${problem}`).join("\n");
+console.log(problems.length > 0 ? `\nFAIL\n${indented}` : "\nPASS all 8 fighters in band");
 if (problems.length > 0) process.exitCode = 1;

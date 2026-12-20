@@ -24,7 +24,7 @@ async function reach(body: string) {
   let [left, right, top, bottom] = [info.width, 0, info.height, 0];
   for (let y = 0; y < info.height; y++) {
     for (let x = 0; x < info.width; x++) {
-      if (data[(y * info.width + x) * info.channels + 3]! === 0) continue;
+      if (data[(y * info.width + x) * info.channels + 3] === 0) continue;
       left = Math.min(left, x);
       right = Math.max(right, x + 1);
       top = Math.min(top, y);
