@@ -1,6 +1,6 @@
 import type { RosterEntry } from "../../src/core/schema/roster";
 
-/** Three plain bodies for kernel tests. The launch roster arrives with its abilities in M2. */
+/** Three plain bodies for kernel tests, with no abilities. */
 export const fighters: RosterEntry[] = [
   {
     id: "lightweight",
@@ -15,8 +15,8 @@ export const fighters: RosterEntry[] = [
       contactDamage: { min: 5, max: 9 },
       contactCooldownTicks: 16,
     },
-    activeAbilityId: "none",
-    passiveAbilityId: "none",
+    abilities: [],
+    primaryActiveId: null,
   },
   {
     id: "middleweight",
@@ -31,8 +31,8 @@ export const fighters: RosterEntry[] = [
       contactDamage: { min: 6, max: 10 },
       contactCooldownTicks: 18,
     },
-    activeAbilityId: "none",
-    passiveAbilityId: "none",
+    abilities: [],
+    primaryActiveId: null,
   },
   {
     id: "heavyweight",
@@ -47,7 +47,7 @@ export const fighters: RosterEntry[] = [
       contactDamage: { min: 7, max: 11 },
       contactCooldownTicks: 24,
     },
-    activeAbilityId: "none",
-    passiveAbilityId: "none",
+    abilities: [],
+    primaryActiveId: null,
   },
 ];

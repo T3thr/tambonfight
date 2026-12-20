@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 const CORE = "src/core";
 /** Each layer may import itself and the ones before it. */
-const LAYERS = ["math", "schema", "map", "sim"];
+const LAYERS = ["math", "schema", "map", "gas", "sim"];
 
 const sources = readdirSync(CORE, { recursive: true, encoding: "utf8" })
   .filter((name) => name.endsWith(".ts"))

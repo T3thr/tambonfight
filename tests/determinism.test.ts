@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { checksum } from "../src/core/math/checksum";
 import { ENGINE_VERSION } from "../src/core/sim/constants";
 import { createMatch, runMatch, stepMatch } from "../src/core/sim/match";
+import { setupCasters } from "./fixtures/gas";
 import { setup, type Mode, type RulesetId } from "./fixtures/scene";
 
 const cases: [Mode, RulesetId][] = [
@@ -27,26 +28,52 @@ describe("determinism", () => {
    * the final state of 20 matches. If it fails and the new behaviour is intended, bump ENGINE_VERSION and
    * record the new values.
    */
-  it("still plays 60 recorded matches the way engine 1.0.0 did", () => {
-    expect(ENGINE_VERSION).toBe("1.0.0");
-    const digests = cases.map(([mode, rulesetId]) => {
-      const finals = Array.from({ length: 20 }, (_, i) => {
-        const { config, content } = setup(mode, `golden-${i}`, rulesetId);
-        return runMatch(config, content).checksums.at(-1)!.hash;
-      });
-      return checksum(finals).toString(16);
+  const digest = (play: typeof setup | typeof setupCasters, mode: Mode, rulesetId: RulesetId) => {
+    const finals = Array.from({ length: 20 }, (_, i) => {
+      const { config, content } = play(mode, `golden-${i}`, rulesetId);
+      return runMatch(config, content).checksums.at(-1)!.hash;
     });
-    expect(digests).toEqual(["5a5a1c34", "d9d18986", "24e7e044"]);
+    return checksum(finals).toString(16);
+  };
+
+  it("still plays 60 recorded matches the way engine 1.1.0 did", () => {
+    expect(ENGINE_VERSION).toBe("1.1.0");
+    const digests = cases.map(([mode, rulesetId]) => digest(setup, mode, rulesetId));
+    expect(digests).toEqual(["bee34a99", "df9ce026", "ede8381"]);
   });
 
-  it("continues identically from a structured clone, as a worker or a replay seek would", () => {
-    const { config, content } = setup("3v3", "handoff", "chaos_tiktok");
+  it.each([
+    ["1v1", "standard_balanced", "83bed2c1"],
+    ["3v3", "chaos_tiktok", "cc1d391"],
+    ["royale", "chaos_tiktok", "2a4a1e32"],
+  ] as const)("and 20 of %s on %s with abilities", (mode, rulesetId, expected) => {
+    expect(digest(setupCasters, mode, rulesetId)).toBe(expected);
+  });
+
+  it("replays every ability tick for tick from the same seed", () => {
+    for (const [mode, rulesetId] of cases) {
+      const [first, second] = [0, 1].map(() => setupCasters(mode, "ตำบลไฟต์", rulesetId));
+      expect(runMatch(second!.config, second!.content)).toEqual(runMatch(first!.config, first!.content));
+    }
+  });
+
+  it.each([
+    ["plain bodies", setup],
+    ["casters", setupCasters],
+  ] as const)("continues identically from a structured clone of a match of %s, as a worker or a replay seek would", (_, play) => {
+    const { config, content } = play("3v3", "handoff", "chaos_tiktok");
     const original = createMatch(config, content);
-    for (let i = 0; i < 500; i++) stepMatch(original);
-    const clone = structuredClone(original);
+    // Not one lucky moment: a clone is taken over and over, whatever is in flight just then.
+    const clones = Array.from({ length: 8 }, () => {
+      for (let i = 0; i < 97; i++) stepMatch(original);
+      return structuredClone(original);
+    });
+    expect(clones.at(-1)!.result).toBeNull();
     while (!original.result) stepMatch(original);
-    while (!clone.result) stepMatch(clone);
-    expect(clone).toEqual(original);
+    for (const clone of clones) {
+      while (!clone.result) stepMatch(clone);
+      expect(clone).toEqual(original);
+    }
   });
 });
 

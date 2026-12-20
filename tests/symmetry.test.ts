@@ -9,6 +9,7 @@ import { createMatch, stepMatch } from "../src/core/sim/match";
 import { startDash } from "../src/core/sim/movement";
 import { launchProjectile } from "../src/core/sim/projectiles";
 import type { MatchState } from "../src/core/sim/types";
+import { abilities, setupCasters, statuses } from "./fixtures/gas";
 import { box, setup, type Mode } from "./fixtures/scene";
 
 type Symmetry = MapDefinition["symmetry"];
@@ -60,7 +61,7 @@ function swapSides(config: MatchConfig): MatchConfig {
   return { ...config, fighters };
 }
 
-/** Abilities do not exist yet, so drive the kernel's shove, dash and projectile the way they will. */
+/** Drive the kernel's shove, dash and projectile directly, for fighters without abilities. */
 function act(state: MatchState, signs: Signs): void {
   const [first, second] = state.bodies;
   if (state.tick % 150 === 40 && first) applyKnockback(first, flip(signs, { x: 9, y: -4 }), second?.entityId ?? null);
@@ -80,6 +81,11 @@ function picture(state: MatchState, signs: Signs): string {
       [entityId, hp, knockback?.chain, zones.length],
       [flip(signs, position), flip(signs, velocity)],
     ]),
+    state.bodies.map(({ abilities, control, guard, luck, regenCarry, statuses, windups }) => [
+      [control, guard, luck, regenCarry, windups.length, abilities.map(({ charge, uses }) => [charge, uses])],
+      statuses.map(({ def, sourceId, stacks, ticksLeft }) => [def.id, sourceId, stacks, ticksLeft]),
+    ]),
+    state.fields.map(({ collider, entityId, inside }) => [entityId, flip(signs, collider), collider.r, inside]),
     state.projectiles.map((p) => [p.entityId, flip(signs, p.position)]),
     state.solids.filter((solid) => solid.kind === "prop").map((solid) => solid.hp).sort(),
     state.events.map((event) => event.type).sort(),
@@ -88,32 +94,52 @@ function picture(state: MatchState, signs: Signs): string {
 
 describe.each(["mirror_x", "mirror_y", "point"] as const)("swapping sides on a %s map", (symmetry) => {
   const contacts = new Set<string>();
+  const cast = new Set<string>();
+  const map = fairMap(symmetry);
+  const signs = SIGNS[symmetry];
+
+  /** Play a match and its mirror image side by side, comparing every tick. */
+  function compare({ config, content }: ReturnType<typeof setup>, intervene: typeof act): void {
+    const original = createMatch(config, content);
+    const swapped = createMatch(swapSides(config), content);
+    while (!original.result) {
+      stepMatch(original);
+      stepMatch(swapped);
+      // Compared outside expect() because there are tens of thousands of ticks.
+      const [seen, expected] = [picture(swapped, [1, 1]), picture(original, signs)];
+      if (seen !== expected) expect(`tick ${swapped.tick}: ${seen}`).toBe(`tick ${original.tick}: ${expected}`);
+      for (const event of original.events) {
+        contacts.add(event.type);
+        if (event.type === "ABILITY_CAST") cast.add(event.abilityId);
+        if (event.type === "STATUS_APPLIED") cast.add(event.statusId);
+      }
+      intervene(original, [1, 1]);
+      intervene(swapped, signs);
+    }
+    const winner = original.result.winnerTeamId;
+    expect(swapped.result).toEqual({ ...original.result, winnerTeamId: winner === null ? null : winner ^ 1 });
+  }
 
   it.each<Mode>(["1v1", "3v3", "royale"])("gives the exact reflected %s, down to the winner", (mode) => {
-    const map = fairMap(symmetry);
-    const signs = SIGNS[symmetry];
-    for (const seed of ["a", "b", "c", "d"]) {
-      const { config, content } = setup(mode, seed, "chaos_tiktok", map);
-      const original = createMatch(config, content);
-      const swapped = createMatch(swapSides(config), content);
-      while (!original.result) {
-        stepMatch(original);
-        stepMatch(swapped);
-        // Compared outside expect() because there are tens of thousands of ticks.
-        const [seen, expected] = [picture(swapped, [1, 1]), picture(original, signs)];
-        if (seen !== expected) expect(`tick ${swapped.tick}: ${seen}`).toBe(`tick ${original.tick}: ${expected}`);
-        for (const event of original.events) contacts.add(event.type);
-        act(original, [1, 1]);
-        act(swapped, signs);
-      }
-      const winner = original.result.winnerTeamId;
-      expect(swapped.result).toEqual({ ...original.result, winnerTeamId: winner === null ? null : winner ^ 1 });
-    }
+    for (const seed of ["a", "b", "c", "d"]) compare(setup(mode, seed, "chaos_tiktok", map), act);
+  });
+
+  it.each<Mode>(["1v1", "3v3", "royale"])("does so in a %s full of abilities", (mode) => {
+    for (let i = 0; i < 8; i++) compare(setupCasters(mode, `${i}`, "chaos_tiktok", map, i), () => {});
   });
 
   // Symmetry proves little about code that never ran.
   it("had every kind of contact along the way", () => {
     for (const type of ["WALL_SLAM", "BODY_COLLISION", "PINBALL_BOUNCE", "PROJECTILE_HIT", "PROP_SHATTER", "KO"]) {
+      expect(contacts).toContain(type);
+    }
+  });
+
+  it("had every ability, status and reaction to one", () => {
+    expect([...cast]).toEqual(expect.arrayContaining(statuses.map(({ id }) => id)));
+    const castable = abilities.filter(({ trigger }) => trigger.kind !== "passive");
+    expect([...cast]).toEqual(expect.arrayContaining(castable.map(({ id }) => id)));
+    for (const type of ["BLINK", "DODGE", "EXPIRE", "HEAL", "PROMOTE", "PURGE", "SPAWN", "STATUS_RESISTED"]) {
       expect(contacts).toContain(type);
     }
   });

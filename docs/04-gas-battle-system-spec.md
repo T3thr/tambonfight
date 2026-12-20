@@ -28,7 +28,7 @@ All characters, skills, statuses, zones, and rulesets live in declarative JSON/T
 
   - Only dotted tags are valid data. The validator ([common.ts](../src/core/schema/common.ts)) rejects the colon forms used as shorthand in 01, such as `species:human`. `stack:merit` in 01 is not a tag at all: it means the status with id `merit`.
   - `trait.water` describes a fighter; `zone.water` is a place. Neither implies the other.
-  - **Nested tags match by whole segments (locked for M2):** a rule's tag matches itself and anything nested below it at a dot. `trait.weapon` matches `trait.weapon.shotgun`, never `trait.weaponry`. It does not work upward: `trait.weapon.shotgun` does not match a plain `trait.weapon`. Test `tag === rule || tag.startsWith(rule + ".")`, never a bare `startsWith(rule)`.
+  - **Nested tags match by whole segments (locked):** a rule's tag matches itself and anything nested below it at a dot. `trait.weapon` matches `trait.weapon.shotgun`, never `trait.weaponry`. It does not work upward: `trait.weapon.shotgun` does not match a plain `trait.weapon`. Test `tag === rule || tag.startsWith(rule + ".")`, never a bare `startsWith(rule)`.
 - **Counter / Bonus Rules:** Declarative modifier rules match `attackerTags`, `defenderTags`, `sourceAbilityTags`, `zoneTags`, and `requiredStatuses` (e.g., `temple_dog`: if `defender has faction.temple` → `damageMult *= 0.75`; `bandit_cat`: if `defender has species.human` → `damageMult *= 1.20`).
 - **Team Synergy Breakpoints (2 / 4 / 6):** In NvN modes (2v2, 3v3, custom squads), matching distinct fighters sharing a synergy tag activates stepped team bonuses defined in `synergies.json` (e.g., `street (2): +8% speed`, `street (4): +18% speed & +15% wall-slam`).
 - **Dispel / Purge API:** Any ability can execute `purge({ target, matchTags, requireTargetTags?, bonusDamagePerPurged })` (e.g., `checkpoint_cop`: if `target has status.intoxicated`, purge ALL `status.buff` and apply bonus damage).
@@ -93,8 +93,8 @@ Same simulation engine, zero branch divergence — just swap JSON:
 | Shrinking Ring Closes Over | `20s` | `15s` |
 | Match Limit | `90s` | `60s` |
 
-## 7. M2 Ability Primitives (Director Ruling, Not Built Yet)
-Four data-driven additions cover the roster mechanics that the M1 schema cannot express. [gas.ts](../src/core/schema/gas.ts) **rejects all of them today**, so M2 must extend the schema first. Everything marked **Locked** is ruled, as are the primitive names, `hp_threshold` and `maxUsesPerMatch`. Other field names are proposals for M2 to confirm.
+## 7. Ability Primitives (Director Ruling)
+Built in engine `1.1.0`. Field names are final and live in [gas.ts](../src/core/schema/gas.ts). Everything marked **Locked** is a Director ruling.
 
 | Primitive | Where it goes | Used by |
 | :--- | :--- | :--- |
@@ -104,25 +104,40 @@ Four data-driven additions cover the roster mechanics that the M1 schema cannot 
 | `trail` | new `delivery.kind` | `alley_rider` (ซอกแซกปาดหน้า) |
 
 1. **`grant_guard` (evade):** arms the caster to negate the next incoming hit, then emits the existing `on_dodge` event. The speed burst and empowered counter hang off `on_dodge` as ordinary data.
-   - Proposed: `{ kind: "grant_guard", charges, durationTicks }`
+   - `{ kind: "grant_guard", charges, durationTicks }`
+   - Only contact, projectile and ability hits spend it, never the ring, a slam or pinball. One charge avoids a whole volley.
 2. **`blink_decoy` (escape):** leaves a decoy behind and moves the caster to a safe spot.
-   - Proposed trigger: `{ kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 }`. The use count is match state, so the checksum covers it.
+   - `{ kind: "blink_decoy", unit, lifetimeTicks, distance, clearance }`. The jump is shortened only when no spot at full `distance` is clear.
+   - Trigger: `{ kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 }`. The use count is match state, so the checksum covers it.
    - The destination must be clear of solids and chosen symmetrically, so that mirrored matches stay exact.
    - **Locked:** the decoy does not count toward `summons.maxPerOwner` or `summons.maxPerTeam`, so a full team can still blink.
+   - Enemies treat a decoy as a fighter, not as a summon, when they choose a target.
    - A blink is not a move: it must not be swept, or it would hit walls and trigger every zone in between.
 3. **`taunt` (soft CC):** the target prefers the taunter when choosing a target (top of the priority order in §4). It can still move and cast, and hard-CC diminishing returns do not apply.
    - **Locked:** the status carries the data flag `isTaunt: true`, and remembers who applied it. The engine must not check for the id `"taunt"`.
    - **Locked guardrail:** `maxDurationTicks = 150` (`2.5s`) and `reapplyCooldownTicks = 240` (`4.0s`), counted per target from the moment its last taunt expires.
    - **Locked:** duration never stacks. A taunt that lands while one is running, or during the cooldown, is ignored, whoever casts it.
 4. **`delivery.kind = "trail"` (slipstream):** drops short-lived sensor nodes along the caster's path. Allies who touch a node receive the ability's `effects` (`+25%` speed for `alley_rider`).
-   - Proposed: `{ kind: "trail", radius, nodeIntervalTicks, nodeLifetimeTicks }`
+   - `{ kind: "trail", radius, nodeIntervalTicks, nodeLifetimeTicks }`
+   - It has no duration of its own: a charged trail waits for its caster to dash and lasts as long as that dash. Pair it with a dash ability.
    - Nodes are sensors, never solids, and are swept in tick step 7 ([03 §7](./03-physics-and-math-spec.md#7-tick-execution-order-fixed--symmetric)).
 
 ### `RosterEntry` Expansion (Locked)
-M2 replaces the two fixed ability slots in [roster.ts](../src/core/schema/roster.ts) with a list, so a fighter can own any number of abilities:
+Since engine `1.1.0`, a list in [roster.ts](../src/core/schema/roster.ts) replaces the two fixed ability slots, so a fighter can own any number of abilities:
 
 | M1 | M2 |
 | :--- | :--- |
 | `activeAbilityId` + `passiveAbilityId` | `abilities: id[]` + `primaryActiveId` |
 
-`primaryActiveId` must be one of `abilities`.
+`primaryActiveId` must be one of `abilities`, or `null` for a fighter without one.
+
+### How the Data Is Read
+Choices the rulings left open, settled in engine `1.1.0`:
+
+- **Conditions:** every tag in a list must match. `attackerTags` and `defenderTags` see a unit's own tags plus those of its current statuses and zones. `zoneTags`, `requiredStatuses` and `allyBelowHpRatio` describe whoever holds the modifier.
+- **Ability modifiers:** those of a passive are always on. Those of any other ability count only for its own hits and zones.
+- **`apply_status.to`:** `target` is each enemy reached. `self` is the caster, once per cast, and only on a hit if the ability can miss. `allies` is teammates in the burst, zone or trail, or all of them for other deliveries.
+- **Zones and trails** apply their effects once per entry. Leaving and coming back counts again.
+- **Events** go to whoever caused them: `on_wall_slam` and `on_pinball_bounce` to the shover, `on_dispel` to the purger, `on_dodge` to the dodger. Hits of an ability cast by an event or an overflow raise no `on_hit` or `on_damaged`, so two fighters cannot loop.
+- **A caster whose casting is blocked** keeps its charge, holds its telegraphs and misses events.
+- **Engine-wide constants** are in [gas/constants.ts](../src/core/gas/constants.ts): rating scale `K = 100`, pity, the shortest CC, the taunt limits, and promotion (`+10%` damage per cast at the cap, up to 3 times).

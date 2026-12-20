@@ -3,7 +3,7 @@
  * tests/determinism.test.ts fails until you do. It is part of the tick 0 checksum, so two builds that
  * disagree find out before the match starts.
  */
-export const ENGINE_VERSION = "1.0.0";
+export const ENGINE_VERSION = "1.1.0";
 
 export const TICKS_PER_SECOND = 60;
 export const TICK_SECONDS = 1 / TICKS_PER_SECOND;
@@ -55,6 +55,9 @@ export const HUNT_MAX_BLEND = 0.6;
 /** Share of the steered exit that still points away from the surface, at least. */
 export const HUNT_MIN_OUTWARD = 0.12;
 
+/** Pull toward the arena centre when a body outside the ring bounces. */
+export const RING_INWARD_BLEND = 0.45;
+
 /** A body that stays within this share of its diameter for STUCK_TICKS is stuck. */
 export const STUCK_DIAMETER_SHARE = 0.25;
 export const STUCK_TICKS = 45;
@@ -63,6 +66,15 @@ export const STUCK_LOOKAHEAD_DIAMETERS = 4;
 
 /** Half-width of the seeded opening aim, in sine-table steps: about 60° either side of the arena centre. */
 export const LAUNCH_CONE_STEPS = 170;
+
+/* ─── Abilities ────────────────────────────────────────────── */
+
+/** How far away a teammate still counts as nearby. */
+export const ALLY_RANGE = 5;
+/** Directions tried around a caster when it needs a free spot. */
+export const SPOT_DIRECTIONS = 16;
+/** Shares of the full blink distance tried in turn until a spot is clear. */
+export const BLINK_REACHES = [1, 0.75, 0.5, 0.25];
 
 /* ─── Wall-slam and pinball ────────────────────────────────── */
 

@@ -1,20 +1,24 @@
+import { hasTag } from "../gas/tags";
 import { nearestSurface, pathTouches } from "../math/geometry";
 import { length, normalize } from "../math/vec2";
-import { applyKnockback, queueDamage } from "./impact";
+import { applyKnockback, queueDamage, raise } from "./impact";
 import type { Hazard, HazardStage, MatchState } from "./types";
 
 /** Tag zones follow a body's centre. A zone crossed within a single tick reports both the entry and the exit. */
 export function senseZones(state: MatchState): void {
   for (const body of state.bodies) {
     for (const { id, tag, collider } of state.zones) {
-      const was = body.zones.includes(id);
+      const was = body.zones.some((zone) => zone.id === id);
       const is = nearestSurface(collider, body.position.x, body.position.y).distance < 0;
       const event = { tick: state.tick, entityId: body.entityId, zoneId: id, tag };
       const entered = !was && (is || pathTouches(collider, body.path, 0));
-      if (entered) state.events.push({ type: "ZONE_ENTER", ...event });
+      if (entered) {
+        state.events.push({ type: "ZONE_ENTER", ...event });
+        raise(state, body.entityId, "on_zone_enter", null);
+      }
       if ((was || entered) && !is) state.events.push({ type: "ZONE_EXIT", ...event });
-      if (is && !was) body.zones.push(id);
-      if (was && !is) body.zones = body.zones.filter((zone) => zone !== id);
+      if (is && !was) body.zones.push({ id, tag });
+      if (was && !is) body.zones = body.zones.filter((zone) => zone.id !== id);
     }
   }
 }
@@ -53,7 +57,7 @@ export function strikeWithHazards(state: MatchState): void {
       y: collider.y + (travel.y * done) / activeTicks,
     };
     for (const body of state.bodies) {
-      if (struck.includes(body.entityId) || body.tags.some((tag) => def.immuneTags.includes(tag))) continue;
+      if (struck.includes(body.entityId) || def.immuneTags.some((rule) => hasTag(body.tags, rule))) continue;
       // The hazard's own step this tick is the body moving the other way past a still hazard.
       const { x, y } = body.position;
       const route = [...body.path, { x: x - travel.x / activeTicks, y: y - travel.y / activeTicks }];

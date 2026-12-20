@@ -13,6 +13,11 @@ export const tagSchema = tag("species|faction|trait|status|zone");
 export const statusTagSchema = tag("status");
 export const zoneTagSchema = tag("zone");
 
+/** Whether `tag` is `rule` or nested below it: trait.weapon covers trait.weapon.shotgun, but never trait.weaponry. */
+export function matchesTag(tag: string, rule: string): boolean {
+  return tag === rule || tag.startsWith(`${rule}.`);
+}
+
 export const tickSchema = z.int().min(0);
 export const countSchema = z.int().min(1);
 export const positiveSchema = z.number().positive();

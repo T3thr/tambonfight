@@ -1,3 +1,6 @@
+import { byId, registryIssues, type Registry } from "../gas/registry";
+import { tickStatuses } from "../gas/status";
+import { synergyModifiers } from "../gas/synergy";
 import { buildArena } from "../map/loader";
 import { ringRadius } from "../map/ring";
 import { checksum } from "../math/checksum";
@@ -8,6 +11,7 @@ import type { MapDefinition } from "../schema/map";
 import type { MatchConfig } from "../schema/match";
 import type { RosterEntry } from "../schema/roster";
 import type { RulesetConfig } from "../schema/ruleset";
+import { castAbilities, refreshStats } from "./casting";
 import {
   CHECKSUM_INTERVAL_TICKS,
   CONTACT_REARM_TICKS,
@@ -18,13 +22,18 @@ import {
   TICK_SECONDS,
 } from "./constants";
 import { collideBodies } from "./contact";
+import { ageFields, layTrails, senseFields } from "./fields";
+import { raise } from "./impact";
 import { freeStuckBodies, moveBodies, relaxSpeeds } from "./movement";
 import { moveProjectiles } from "./projectiles";
 import { advanceHazards, pulseRing, senseZones, strikeWithHazards } from "./sensors";
+import { expireSummons, spawnBody } from "./spawn";
 import type { Body, Checksum, MatchResult, MatchState, SimulationEvent } from "./types";
 
-/** The data a config refers to by id. */
-export interface MatchContent {
+export { spawnBody };
+
+/** The data a config refers to by id. The GAS registries are needed only by a roster with abilities. */
+export interface MatchContent extends Partial<Registry> {
   ruleset: RulesetConfig;
   map: MapDefinition;
   roster: RosterEntry[];
@@ -32,10 +41,17 @@ export interface MatchContent {
 
 /* ─── Setup ────────────────────────────────────────────────── */
 
-export function createMatch(config: MatchConfig, { ruleset, map, roster }: MatchContent): MatchState {
+export function createMatch(
+  config: MatchConfig,
+  { ruleset, map, roster, abilities = [], statuses = [], synergies = [] }: MatchContent,
+): MatchState {
   if (config.rulesetId !== ruleset.id || config.mapId !== map.id) {
     throw new Error(`Match wants ${config.rulesetId} on ${config.mapId}, got ${ruleset.id} on ${map.id}`);
   }
+  const registry = { abilities, statuses, synergies };
+  const issues = registryIssues(registry, roster);
+  if (issues.length > 0) throw new Error(`Broken match data: ${issues.join("; ")}`);
+
   const { halfW, halfH, solids, zones, hazards } = buildArena(map, ruleset.dynamicHazards);
   const hazardRng = createRng(`${config.seed}:hazards`);
   const state: MatchState = {
@@ -59,12 +75,24 @@ export function createMatch(config: MatchConfig, { ruleset, map, roster }: Match
     nextEntityId: 1,
     contacts: [],
     pendingDamage: [],
+    pendingHeals: [],
+    fields: [],
+    castHits: [],
+    nextCastId: 1,
+    reactions: [],
+    registry,
     teams: [],
     result: null,
     events: [],
     checksums: [],
   };
 
+  for (const { teamId } of config.fighters) {
+    if (state.teams.some((team) => team.teamId === teamId)) continue;
+    const picks = config.fighters.filter((pick) => pick.teamId === teamId);
+    const drafted = roster.filter(({ id }) => picks.some((pick) => pick.fighterId === id));
+    state.teams.push({ teamId, maxHp: 0, synergies: synergyModifiers(synergies, drafted) });
+  }
   for (const { fighterId, teamId, spawnSlot, launch } of config.fighters) {
     const entry = roster.find((candidate) => candidate.id === fighterId);
     const position = map.spawns[spawnSlot];
@@ -73,43 +101,25 @@ export function createMatch(config: MatchConfig, { ruleset, map, roster }: Match
 
     const chirality = map.symmetry !== "point" && spawnSlot % 2 === 1 ? -1 : 1;
     const inward = normalize(-position.x, -position.y, { x: 0, y: 1 });
-    const body = spawnBody(state, { teamId, chirality, tags: entry.tags, stats: entry.stats, position, heading: inward });
+    const team = state.teams.find((candidate) => candidate.teamId === teamId)!;
+    const owned = entry.abilities.map((id) => byId(abilities, id));
+    const body = spawnBody(state, {
+      teamId,
+      chirality,
+      tags: entry.tags,
+      stats: entry.stats,
+      position,
+      heading: inward,
+      abilities: owned.map((ability) => ({ ability, charge: 0, uses: 0 })),
+      traits: [...team.synergies, ...owned.flatMap(({ modifiers, trigger }) => (trigger.kind === "passive" ? modifiers : []))],
+    });
+    team.maxHp += entry.stats.maxHp;
     const lean = nextInt(body.rng, -LAUNCH_CONE_STEPS, LAUNCH_CONE_STEPS) * chirality;
     body.heading = launch ? normalize(launch.x, launch.y, inward) : rotate(inward, cosStep(lean), sinStep(lean));
     body.velocity = { x: body.heading.x * entry.stats.cruiseSpeed, y: body.heading.y * entry.stats.cruiseSpeed };
-
-    const team = state.teams.find((candidate) => candidate.teamId === teamId);
-    if (team) team.maxHp += entry.stats.maxHp;
-    else state.teams.push({ teamId, maxHp: entry.stats.maxHp });
   }
   recordChecksum(state);
   return state;
-}
-
-type BodySpec = Pick<Body, "teamId" | "chirality" | "tags" | "stats" | "position" | "heading"> & { ownerId?: number };
-
-/** Put a fighter in the arena, or a summon when `ownerId` is given. */
-export function spawnBody(state: MatchState, { ownerId, ...spec }: BodySpec): Body {
-  const entityId = state.nextEntityId++;
-  const body: Body = {
-    ...spec,
-    entityId,
-    ownerId: ownerId ?? entityId,
-    hp: spec.stats.maxHp,
-    velocity: { x: spec.heading.x * spec.stats.cruiseSpeed, y: spec.heading.y * spec.stats.cruiseSpeed },
-    path: [spec.position],
-    rng: createRng(`${state.seed}:${entityId}`),
-    contactCooldown: 0,
-    immobileTicks: 0,
-    dash: null,
-    knockback: null,
-    lane: { nx: 0, ny: 0, count: 0 },
-    idleSince: state.tick,
-    anchor: { at: spec.position, tick: state.tick },
-    zones: [],
-  };
-  state.bodies.push(body);
-  return body;
 }
 
 /* ─── Tick ─────────────────────────────────────────────────── */
@@ -125,10 +135,14 @@ export function stepMatch(state: MatchState): void {
   advanceHazards(state);
 
   // 2. Timers
-  for (const body of state.bodies) tickTimers(body);
+  for (const body of state.bodies) tickTimers(state, body);
+  expireSummons(state);
+  ageFields(state);
   state.contacts = state.contacts.filter((contact) => state.tick - contact.tick < CONTACT_REARM_TICKS);
 
-  // 3 and 4, effective stats and casting, belong to the GAS engine and slot in here.
+  // 3 and 4. Effective stats, then casting
+  refreshStats(state);
+  castAbilities(state);
 
   // 5 and 6. Motion, then body contacts. Both repeat together when a fast, small body needs a finer step.
   relaxSpeeds(state);
@@ -142,6 +156,8 @@ export function stepMatch(state: MatchState): void {
 
   // 7. Sensors
   senseZones(state);
+  layTrails(state);
+  senseFields(state);
   strikeWithHazards(state);
   pulseRing(state);
 
@@ -150,8 +166,10 @@ export function stepMatch(state: MatchState): void {
   if (state.tick % CHECKSUM_INTERVAL_TICKS === 0 || state.result) recordChecksum(state);
 }
 
-function tickTimers(body: Body): void {
+function tickTimers(state: MatchState, body: Body): void {
   body.path = [body.position];
+  tickStatuses(body, state.ruleset);
+  if (body.guard && --body.guard.ticksLeft <= 0) body.guard = null;
   if (body.contactCooldown > 0) body.contactCooldown -= 1;
   if (body.immobileTicks > 0) body.immobileTicks -= 1;
   if (body.dash && --body.dash.ticksLeft <= 0) body.dash = null;
@@ -176,6 +194,14 @@ function resolveTick(state: MatchState): void {
     state.events.push({ type: "DAMAGE", tick: state.tick, ...entry });
   }
   state.pendingDamage = [];
+  for (const { entityId, amount } of state.pendingHeals) {
+    const body = state.bodies.find((candidate) => candidate.entityId === entityId);
+    const healed = body ? Math.min(amount, body.stats.maxHp - body.hp) : 0;
+    if (!body || healed <= 0) continue;
+    body.hp += healed;
+    state.events.push({ type: "HEAL", tick: state.tick, entityId, amount: healed });
+  }
+  state.pendingHeals = [];
 
   for (const solid of state.solids) {
     solid.hp -= solid.pendingDamage;
@@ -191,6 +217,9 @@ function resolveTick(state: MatchState): void {
   const fallen = state.bodies.filter((body) => body.hp <= 0);
   for (const { entityId, position } of fallen) state.events.push({ type: "KO", tick: state.tick, entityId, at: position });
   state.bodies = state.bodies.filter((body) => body.hp > 0);
+  for (const { entityId, teamId } of fallen.filter(isFighter)) {
+    for (const body of state.bodies) if (body.teamId === teamId) raise(state, body.entityId, "on_ally_fall", entityId);
+  }
 
   const standing = new Set(state.bodies.filter(isFighter).map((body) => body.teamId));
   if (standing.size === 1) finish(state, [...standing][0]!, "knockout");

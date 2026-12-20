@@ -1,6 +1,10 @@
+import { rollAbility } from "../gas/abilities";
+import { hitTags, rollDamage } from "../gas/damage";
+import { factor } from "../gas/stats";
 import { SKIN } from "../math/geometry";
-import { nextInt, nextSigned } from "../math/random";
+import { nextSigned } from "../math/random";
 import { length, normalize, rotateByTan, type Vec2 } from "../math/vec2";
+import { attack, landCast, rewardCaster } from "./combat";
 import {
   BODY_RESTITUTION_BASE,
   BODY_RESTITUTION_GAIN,
@@ -8,10 +12,10 @@ import {
   MIN_SEPARATION_SPEED_SHARE,
   SHOVE_SPEED_FACTOR,
 } from "./constants";
-import { newKnockback, pinball, queueDamage, setVelocity } from "./impact";
+import { cruiseSpeed, newKnockback, pinball, setVelocity } from "./impact";
 import { advance } from "./movement";
 import { firstHit } from "./solids";
-import type { Body, MatchState } from "./types";
+import type { Body, Cast, MatchState } from "./types";
 
 /** Resolve every overlapping pair in ascending entityId order. N stays near 50, so no grid is needed. */
 export function collideBodies(state: MatchState): void {
@@ -37,10 +41,13 @@ function collide(state: MatchState, a: Body, b: Body): void {
   if (closing > 0) {
     const restitution = BODY_RESTITUTION_BASE + (BODY_RESTITUTION_GAIN * (a.stats.restitution + b.stats.restitution)) / 2;
     const impulse = ((1 + restitution) * closing) / (1 / a.stats.mass + 1 / b.stats.mass);
-    a.velocity.x -= (impulse / a.stats.mass) * normal.x;
-    a.velocity.y -= (impulse / a.stats.mass) * normal.y;
-    b.velocity.x += (impulse / b.stats.mass) * normal.x;
-    b.velocity.y += (impulse / b.stats.mass) * normal.y;
+    // A bonus to bounce impulse goes to the other body: it is what the bearer deals out.
+    const onA = (impulse * factor(b, "bounce_impulse", hitTags(b, a, null))) / a.stats.mass;
+    const onB = (impulse * factor(a, "bounce_impulse", hitTags(a, b, null))) / b.stats.mass;
+    a.velocity.x -= onA * normal.x;
+    a.velocity.y -= onA * normal.y;
+    b.velocity.x += onB * normal.x;
+    b.velocity.y += onB * normal.y;
   }
   depart(a, { x: -normal.x, y: -normal.y });
   depart(b, normal);
@@ -50,6 +57,8 @@ function collide(state: MatchState, a: Body, b: Body): void {
   else state.contacts.push({ a: a.entityId, b: b.entityId, tick: state.tick });
 
   const enemies = a.teamId !== b.teamId;
+  const castOfA = a.dash?.cast;
+  const castOfB = b.dash?.cast;
   if (enemies) {
     a.idleSince = state.tick;
     b.idleSince = state.tick;
@@ -74,11 +83,21 @@ function collide(state: MatchState, a: Body, b: Body): void {
     return;
   }
   // Not exempt: an enemy pinned against a wall is one long touch, not a slam every few ticks.
-  if (recent) return;
-  strike(state, a, b);
-  strike(state, b, a);
-  shoveIfThrown(a, speedA, b);
-  shoveIfThrown(b, speedB, a);
+  if (!recent) {
+    strike(state, a, b);
+    strike(state, b, a);
+    shoveIfThrown(a, speedA, b);
+    shoveIfThrown(b, speedB, a);
+  }
+  // Last, so that a shove of its own replaces the one from the bump.
+  if (castOfA) landDash(state, castOfA, a, b, normal);
+  if (castOfB) landDash(state, castOfB, b, a, { x: -normal.x, y: -normal.y });
+}
+
+/** A dash lands its ability on the enemy that ended it. */
+function landDash(state: MatchState, cast: Cast, caster: Body, target: Body, push: Vec2): void {
+  const landing = { base: rollAbility(caster, cast.ability), push, cause: "ability" } as const;
+  if (landCast(state, cast, target, landing)) rewardCaster(state, cast);
 }
 
 /** Push an overlapping pair apart, the lighter one further. A body backed against a solid passes its share on. */
@@ -109,7 +128,7 @@ function depart(body: Body, away: Vec2): void {
 }
 
 function leaveAtLeast(body: Body, away: Vec2): void {
-  const floor = body.immobileTicks > 0 ? 0 : MIN_SEPARATION_SPEED_SHARE * body.stats.cruiseSpeed;
+  const floor = body.immobileTicks > 0 ? 0 : MIN_SEPARATION_SPEED_SHARE * cruiseSpeed(body);
   const missing = floor - (body.velocity.x * away.x + body.velocity.y * away.y);
   if (missing <= 0) return;
   body.velocity.x += missing * away.x;
@@ -117,17 +136,20 @@ function leaveAtLeast(body: Body, away: Vec2): void {
 }
 
 function strike(state: MatchState, attacker: Body, target: Body): void {
-  if (attacker.contactCooldown > 0) return;
   const { contactCooldownTicks, contactDamage } = attacker.stats;
+  // A body that deals no contact damage, such as a decoy, must not use up a guard.
+  if (attacker.contactCooldown > 0 || contactDamage.max === 0) return;
   attacker.contactCooldown = contactCooldownTicks;
-  const amount = nextInt(attacker.rng, contactDamage.min, contactDamage.max);
-  queueDamage(state, target, amount, "contact", attacker.ownerId);
+  const { entityId: attackerId, ownerId } = attacker;
+  attack(state, target, { attackerId, ownerId, base: rollDamage(attacker, contactDamage), cause: "contact", cast: null });
 }
 
 /** An enemy hit that sends a body off well above its own pace is a shove, so slams do not need an ability. */
 function shoveIfThrown(body: Body, speedBefore: number, by: Body): void {
   const speed = length(body.velocity.x, body.velocity.y);
-  if (speed > speedBefore && speed >= SHOVE_SPEED_FACTOR * body.stats.cruiseSpeed) {
-    body.knockback = newKnockback(by.ownerId);
+  // A slowed body is not thrown just because it leaves faster than a crawl.
+  const pace = Math.max(body.stats.cruiseSpeed, cruiseSpeed(body));
+  if (speed > speedBefore && speed >= SHOVE_SPEED_FACTOR * pace) {
+    body.knockback = newKnockback(by.ownerId, factor(by, "wall_slam", hitTags(by, body, null)));
   }
 }

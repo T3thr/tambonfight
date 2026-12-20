@@ -12,7 +12,20 @@ import {
   WALL_SLAM_REF_SPEED,
 } from "./constants";
 import type { SolidHit } from "./solids";
-import type { Body, DamageCause, Knockback, MatchState } from "./types";
+import type { Body, DamageCause, Knockback, MatchState, TriggerEvent } from "./types";
+
+export function bodyById(state: MatchState, entityId: number | null): Body | null {
+  return state.bodies.find((body) => body.entityId === entityId) ?? null;
+}
+
+/** Note an event for a body that has an ability to answer it. Several at once from the same party count as one. */
+export function raise(state: MatchState, entityId: number | null, on: TriggerEvent, otherId: number | null): void {
+  const slots = bodyById(state, entityId)?.abilities ?? [];
+  const listens = slots.some(({ ability: { trigger } }) => trigger.kind === "event" && trigger.on === on);
+  if (entityId === null || !listens) return;
+  const known = state.reactions.some((one) => one.entityId === entityId && one.on === on && one.otherId === otherId);
+  if (!known) state.reactions.push({ entityId, on, otherId });
+}
 
 export function queueDamage(
   state: MatchState,
@@ -24,10 +37,15 @@ export function queueDamage(
   if (amount > 0) state.pendingDamage.push({ entityId: target.entityId, sourceId, cause, amount });
 }
 
+/** Its own pace, with every buff and slow. */
+export function cruiseSpeed(body: Body): number {
+  return body.stats.cruiseSpeed * body.speedFactor;
+}
+
 /** The speed a body is trying to reach. */
 export function targetSpeed(body: Body): number {
   if (body.immobileTicks > 0) return 0;
-  return body.dash ? body.dash.speed : body.stats.cruiseSpeed;
+  return body.dash ? body.dash.speed : cruiseSpeed(body);
 }
 
 function speedCap(body: Body): number {
@@ -42,14 +60,14 @@ export function setVelocity(body: Body, x: number, y: number): void {
   body.velocity = { x: heading.x * speed, y: heading.y * speed };
 }
 
-export function newKnockback(sourceId: number | null): Knockback {
-  return { sourceId, ticksLeft: KNOCKBACK_TICKS, chain: 0, slammed: false };
+export function newKnockback(sourceId: number | null, slamFactor = 1): Knockback {
+  return { sourceId, ticksLeft: KNOCKBACK_TICKS, chain: 0, slammed: false, slamFactor };
 }
 
 /** Shove a body: lighter ones fly further. Interrupts a dash. */
-export function applyKnockback(body: Body, impulse: Vec2, sourceId: number | null): void {
+export function applyKnockback(body: Body, impulse: Vec2, sourceId: number | null, slamFactor = 1): void {
   body.dash = null;
-  body.knockback = newKnockback(sourceId);
+  body.knockback = newKnockback(sourceId, slamFactor);
   setVelocity(body, body.velocity.x + impulse.x / body.stats.mass, body.velocity.y + impulse.y / body.stats.mass);
 }
 
@@ -60,9 +78,10 @@ export function wallSlam(state: MatchState, body: Body, hit: SolidHit, inbound: 
   shove.slammed = true;
   const force = clamp((inbound - WALL_SLAM_MIN_SPEED) / WALL_SLAM_REF_SPEED, WALL_SLAM_FORCE_MIN, WALL_SLAM_FORCE_MAX);
   // Rounded once, after every multiplier, so hit points stay whole and the ruleset scale is exact.
-  const scaled = WALL_SLAM_BASE_DAMAGE * force * body.stats.mass * state.ruleset.impactMultiplier;
+  const scaled = WALL_SLAM_BASE_DAMAGE * force * body.stats.mass * state.ruleset.impactMultiplier * shove.slamFactor;
   const damage = Math.max(1, Math.floor(scaled));
   queueDamage(state, body, damage, "wall_slam", shove.sourceId);
+  raise(state, shove.sourceId, "on_wall_slam", body.entityId);
   state.events.push({
     type: "WALL_SLAM",
     tick: state.tick,
@@ -88,6 +107,7 @@ export function pinball(state: MatchState, a: Body, b: Body, at: Vec2): void {
     if (!shove) continue;
     const damage = Math.max(1, Math.floor(PINBALL_BASE_DAMAGE * chain * state.ruleset.impactMultiplier));
     queueDamage(state, target, damage, "pinball", shove.sourceId);
+    raise(state, shove.sourceId, "on_pinball_bounce", target.entityId);
     shove.chain = chain;
     if (!target.knockback) {
       target.dash = null;

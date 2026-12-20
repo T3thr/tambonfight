@@ -1,6 +1,6 @@
 # TambonFight (ตำบลไฟต์) — Specification Index
 
-> **Status:** Milestone 1 Complete · M2 Rulings Locked, M2 Not Started  
+> **Status:** Milestone 1 Complete · M2-A (GAS Engine) Built · M2-B (Roster, Maps, Balance) Next  
 > **Directory:** `tambonfight/`  
 > **Repository:** `https://github.com/T3thr/tambonfight`  
 > **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  

@@ -15,20 +15,22 @@ import {
   LANE_TRIGGER,
   MAX_BOUNCES,
   PROP_DAMAGE_PER_MOMENTUM,
+  RING_INWARD_BLEND,
   SPEED_RELAX,
   STUCK_DIAMETER_SHARE,
   STUCK_LOOKAHEAD_DIAMETERS,
   STUCK_TICKS,
 } from "./constants";
-import { setVelocity, targetSpeed, wallSlam } from "./impact";
-import { firstHit, hasLineOfSight, type SolidHit } from "./solids";
-import type { Body, MatchState } from "./types";
+import { cruiseSpeed, raise, setVelocity, targetSpeed, wallSlam } from "./impact";
+import { firstHit, type SolidHit } from "./solids";
+import { goAstray, pickEnemy } from "./targeting";
+import type { Body, Cast, MatchState } from "./types";
 
-/** Start a dash. It ricochets off solids and ends on the first enemy it touches. */
-export function startDash(body: Body, direction: Vec2, speed: number, ticks: number): void {
+/** Start a dash. It ricochets off solids and ends on the first enemy it touches, which is where `cast` lands. */
+export function startDash(body: Body, direction: Vec2, speed: number, ticks: number, cast: Cast | null = null): void {
   const heading = normalize(direction.x, direction.y, body.heading);
   const current = length(body.velocity.x, body.velocity.y);
-  body.dash = { speed, ticksLeft: ticks };
+  body.dash = { speed, ticksLeft: ticks, cast };
   body.knockback = null;
   setVelocity(body, heading.x * current, heading.y * current);
   body.heading = heading;
@@ -37,11 +39,11 @@ export function startDash(body: Body, direction: Vec2, speed: number, ticks: num
 /** Pull each body's speed toward what it wants. Direction changes only at contacts, which keeps paths readable. */
 export function relaxSpeeds(state: MatchState): void {
   for (const body of state.bodies) {
-    const { heading, knockback, stats } = body;
+    const { heading, knockback } = body;
     const rate = body.dash ? DASH_SPEED_RELAX : knockback ? KNOCKBACK_SPEED_RELAX : SPEED_RELAX;
     const current = length(body.velocity.x, body.velocity.y);
     const speed = current + (targetSpeed(body) - current) * rate;
-    if (knockback && speed <= stats.cruiseSpeed * KNOCKBACK_END_SPEED_FACTOR) body.knockback = null;
+    if (knockback && speed <= cruiseSpeed(body) * KNOCKBACK_END_SPEED_FACTOR) body.knockback = null;
     setVelocity(body, heading.x * speed, heading.y * speed);
   }
 }
@@ -85,11 +87,17 @@ function bounce(state: MatchState, body: Body, hit: SolidHit): void {
   const y = velocity.y + (1 + restitution) * inbound * ny;
   const speed = length(x, y);
   let exit = normalize(x, y, { x: nx, y: ny });
-  if (!body.dash && !body.knockback && body.immobileTicks === 0) {
-    const prey = findPrey(state, body);
-    exit = hunt(state, body, leaveLane(body, exit, nx, ny, prey), nx, ny, prey);
+  if (!body.knockback && body.immobileTicks === 0) {
+    if (!body.dash) {
+      const prey = pickEnemy(state, body)?.at ?? null;
+      exit = hunt(state, body, leaveLane(body, exit, nx, ny, prey), nx, ny, prey);
+      exit = returnToRing(state, body, exit, nx, ny);
+    }
+    const astray = goAstray(body, exit);
+    if (astray !== exit) exit = keepOutward(astray.x, astray.y, nx, ny);
   }
   setVelocity(body, exit.x * speed, exit.y * speed);
+  raise(state, body.entityId, "on_wall_bounce", null);
 
   state.events.push({
     type: "WALL_BOUNCE",
@@ -102,24 +110,6 @@ function bounce(state: MatchState, body: Body, hit: SolidHit): void {
 }
 
 /* ─── Steering ─────────────────────────────────────────────── */
-
-/** Nearest enemy in clear sight, judged from where everyone stood as the tick began so update order cannot matter. */
-function findPrey(state: MatchState, body: Body): Vec2 | null {
-  let prey: Vec2 | null = null;
-  let nearest = Infinity;
-  for (const other of state.bodies) {
-    if (other.teamId === body.teamId) continue;
-    const at = other.path[0]!;
-    const distance = length(at.x - body.position.x, at.y - body.position.y);
-    // A line as wide as the slimmer of the two fits at both ends, so only what stands between them blocks it.
-    const girth = 0.9 * Math.min(body.stats.radius, other.stats.radius);
-    if (distance < nearest && hasLineOfSight(state.solids, body.position, at, girth)) {
-      prey = at;
-      nearest = distance;
-    }
-  }
-  return prey;
-}
 
 /** Ping-ponging between parallel surfaces would go on forever, so each repeat leans the exit further sideways. */
 function leaveLane(body: Body, exit: Vec2, nx: number, ny: number, prey: Vec2 | null): Vec2 {
@@ -140,16 +130,28 @@ function leaveLane(body: Body, exit: Vec2, nx: number, ny: number, prey: Vec2 | 
   return { x: nx * outward + tx * sideways, y: ny * outward + ty * sideways };
 }
 
-/** The longer a body goes without touching an enemy, the more its bounces bend toward the nearest one it can see. */
+/** Turn an exit that points too far back into the surface just clear of it. */
+function keepOutward(x: number, y: number, nx: number, ny: number): Vec2 {
+  const lift = Math.max(0, HUNT_MIN_OUTWARD - (x * nx + y * ny));
+  return normalize(x + lift * nx, y + lift * ny, { x: nx, y: ny });
+}
+
+function lean(exit: Vec2, toward: Vec2, blend: number, nx: number, ny: number): Vec2 {
+  return keepOutward(exit.x * (1 - blend) + toward.x * blend, exit.y * (1 - blend) + toward.y * blend, nx, ny);
+}
+
+/** Outside the ring every bounce bends toward the arena centre. */
+function returnToRing(state: MatchState, { position }: Body, exit: Vec2, nx: number, ny: number): Vec2 {
+  if (length(position.x, position.y) <= state.ringRadius) return exit;
+  return lean(exit, normalize(-position.x, -position.y, exit), RING_INWARD_BLEND, nx, ny);
+}
+
+/** The longer a body goes without touching an enemy, the more its bounces bend toward the one it is after. */
 function hunt(state: MatchState, body: Body, exit: Vec2, nx: number, ny: number, prey: Vec2 | null): Vec2 {
   const idle = state.tick - body.idleSince - HUNT_DELAY_TICKS;
   if (!prey || idle <= 0) return exit;
   const blend = Math.min(1, idle / HUNT_RAMP_TICKS) * HUNT_MAX_BLEND;
-  const toward = normalize(prey.x - body.position.x, prey.y - body.position.y, exit);
-  const x = exit.x * (1 - blend) + toward.x * blend;
-  const y = exit.y * (1 - blend) + toward.y * blend;
-  const lift = Math.max(0, HUNT_MIN_OUTWARD - (x * nx + y * ny));
-  return normalize(x + lift * nx, y + lift * ny, { x: nx, y: ny });
+  return lean(exit, normalize(prey.x - body.position.x, prey.y - body.position.y, exit), blend, nx, ny);
 }
 
 /* ─── Stuck escape ─────────────────────────────────────────── */
@@ -170,7 +172,7 @@ export function freeStuckBodies(state: MatchState): void {
     if (state.tick - anchor.tick < STUCK_TICKS) continue;
 
     const heading = widestWayOut(state, body);
-    const speed = Math.max(stats.cruiseSpeed, length(body.velocity.x, body.velocity.y));
+    const speed = Math.max(cruiseSpeed(body), length(body.velocity.x, body.velocity.y));
     setVelocity(body, heading.x * speed, heading.y * speed);
     body.anchor = { at: position, tick: state.tick };
     body.lane.count = 0;

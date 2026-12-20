@@ -1,18 +1,22 @@
 import { sweepSensor } from "../math/geometry";
 import { normalize } from "../math/vec2";
+import { landShot } from "./combat";
 import { TICK_SECONDS } from "./constants";
-import { applyKnockback, queueDamage } from "./impact";
 import { firstHit } from "./solids";
 import type { Body, MatchState, Projectile } from "./types";
 
-export function launchProjectile(state: MatchState, shot: Omit<Projectile, "entityId">): Projectile {
-  const projectile = { ...shot, entityId: state.nextEntityId++ };
+type Shot = Omit<Projectile, "entityId" | "cast"> & Partial<Pick<Projectile, "cast">>;
+
+export function launchProjectile(state: MatchState, shot: Shot): Projectile {
+  const projectile = { cast: null, ...shot, entityId: state.nextEntityId++ };
   state.projectiles.push(projectile);
   return projectile;
 }
 
 export function moveProjectiles(state: MatchState): void {
   state.projectiles = state.projectiles.filter((shot) => fly(state, shot));
+  // Remembered only while more of the same cast is on its way.
+  state.castHits = state.castHits.filter(({ castId }) => state.projectiles.some((shot) => shot.cast?.castId === castId));
 }
 
 /**
@@ -30,11 +34,7 @@ function fly(state: MatchState, shot: Projectile): boolean {
 
   if (target && t <= (solid?.t ?? 1)) {
     state.events.push({ type: "PROJECTILE_HIT", ...hit, entityId: target.entityId, at: along(t) });
-    queueDamage(state, target, shot.damage, "projectile", shot.ownerId);
-    if (shot.impulse > 0) {
-      const push = normalize(dx, dy, target.heading);
-      applyKnockback(target, { x: push.x * shot.impulse, y: push.y * shot.impulse }, shot.ownerId);
-    }
+    landShot(state, shot, target, normalize(dx, dy, target.heading));
     return false;
   }
   if (solid) {

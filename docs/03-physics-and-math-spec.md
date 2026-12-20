@@ -3,7 +3,7 @@
 ## Design Philosophy
 We intentionally use a **Custom Deterministic Impulse Kernel v2** instead of Rapier2D so we retain exact, transparent control over **arcade feel** (Anti-lane, Hunt Instinct, Wall-Slam, Pinball Chain Combo, `enforceSeparation`) and guaranteed **mirror symmetry** for seed sync and fair matchups.
 
-**Status:** Matches the Milestone 1 kernel (`ENGINE_VERSION = "1.0.0"`). Live values are in [constants.ts](../src/core/sim/constants.ts). Anything marked **M2** is ruled but not built yet.
+**Status:** Matches the M2 kernel (`ENGINE_VERSION = "1.1.0"`). Live values are in [constants.ts](../src/core/sim/constants.ts).
 
 ## 1. Determinism Contract (Cross-Browser Seed Sync)
 - **Fixed timestep:** `TICKS_PER_SECOND = 60`, `TICK_SECONDS = 1 / 60`.
@@ -15,7 +15,7 @@ We intentionally use a **Custom Deterministic Impulse Kernel v2** instead of Rap
     - **Lengths:** `Math.sqrt(x * x + y * y)`. `Math.sqrt` is correctly rounded by the language spec.
   - Unordered iteration (`Set`/`Map` relying on dynamic insertion without sorting by numeric `entityId`).
 - **PRNG:** Seeded `xmur3` + `mulberry32`, deterministic per-entity/per-match stream keyed by `(matchSeed, entityId)`.
-- **State Checksum:** 32-bit FNV-1a over the **full match state**, not a list of chosen fields. It covers random streams, timers, knockback, props, ring and everything M2 adds. Only the current tick's `events` and the recorded `checksums` are left out.
+- **State Checksum:** 32-bit FNV-1a over the **full match state**, not a list of chosen fields. It covers random streams, timers, knockback, props, ring, abilities and statuses. Field names are hashed along with values, so setting a different optional field is a difference too. Only the current tick's `events` and the recorded `checksums` are left out.
   - **When:** at **tick 0**, every **60 ticks** (`1.0s`), and on the **final tick**, so a desync in a match's last second is still caught.
   - **Tick 0 is a fingerprint** of engine version, seed, ruleset, map and fighter stats. Carry it in challenge links to reject a mismatched build before the match starts.
   - Exposed as `checksums: Array<{ tick, hash }>` for desync detection and CI determinism tests.
@@ -76,7 +76,7 @@ Harvested and upgraded from `animal-ball-fight`'s proven kernel:
    - Each bounce escalates the combo popup (`x2`, `x3`, `BOUNCE!`), creating hilarious viral 9:16 chain reactions.
 3. **Stun / Root stay knockbackable:** a stunned or rooted body stops moving itself but can still be shoved, slammed and chained. `village_chief` depends on this: one shot both stuns and knocks back.
 4. **Shrinking Ring is a sensor, not a wall:** it damages bodies whose center is outside and never blocks them. As a solid it would crush bodies against obstacles.
-   - **Director Ruling (M2): soft inward bounce bias.** When a body outside the ring bounces, bend its exit gently toward the arena center, with the blend locked at `RING_INWARD_BLEND = 0.45`. Skip bodies that are dashing or knocked back. M1 has no such steering. Adding it changes old replays, so the M2 change that adds it must also set `ENGINE_VERSION = "1.1.0"` and re-record the golden digests.
+   - **Director Ruling: soft inward bounce bias.** When a body outside the ring bounces, bend its exit gently toward the arena center, with the blend locked at `RING_INWARD_BLEND = 0.45`. Skip bodies that are dashing or knocked back. Added in engine `1.1.0`.
 
 ### Baseline Constants (M1)
 Starting values for the M2 balance runner to tune.
@@ -107,4 +107,4 @@ The first five rows live in [constants.ts](../src/core/sim/constants.ts). The re
 8. Pending damage/heal resolution (simultaneous tick commit, photo-finish tiebreaker), KO & summon expiry/cleanup
 9. Compute the checksum (if `tick % 60 === 0` or the match just ended; tick 0 is recorded at setup) and emit `SimulationEvent[]`
 
-Steps 3 and 4 are empty slots in M1, reserved for the GAS engine.
+In step 4 everyone decides and aims before anyone acts, and all attacks go out before any caster heals, guards or blinks, so draft order is no advantage. Events raised in steps 4–8 are answered in step 4 of the next tick.

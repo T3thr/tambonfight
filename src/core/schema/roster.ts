@@ -17,17 +17,23 @@ export const combatantSchema = z.strictObject({
   contactCooldownTicks: countSchema,
 });
 
-export const rosterEntrySchema = z.strictObject({
-  id: idSchema,
-  nameTh: thaiSchema,
-  tags: z
-    .array(tagSchema)
-    .refine((tags) => tags.filter((tag) => tag.startsWith("species.")).length === 1, "needs exactly one species tag")
-    .refine((tags) => !tags.some((tag) => /^(status|zone)\./.test(tag)), "status and zone tags are granted in play"),
-  stats: combatantSchema,
-  activeAbilityId: idSchema,
-  passiveAbilityId: idSchema,
-});
+export const rosterEntrySchema = z
+  .strictObject({
+    id: idSchema,
+    nameTh: thaiSchema,
+    tags: z
+      .array(tagSchema)
+      .refine((tags) => tags.filter((tag) => tag.startsWith("species.")).length === 1, "needs exactly one species tag")
+      .refine((tags) => !tags.some((tag) => /^(status|zone)\./.test(tag)), "status and zone tags are granted in play"),
+    stats: combatantSchema,
+    abilities: z.array(idSchema).refine((ids) => new Set(ids).size === ids.length, "lists an ability twice"),
+    /** The ability whose charge the HUD shows. null for a fighter without one. */
+    primaryActiveId: idSchema.nullable(),
+  })
+  .refine((entry) => entry.primaryActiveId === null || entry.abilities.includes(entry.primaryActiveId), {
+    error: "must be one of the fighter's abilities",
+    path: ["primaryActiveId"],
+  });
 
 export type Combatant = z.infer<typeof combatantSchema>;
 export type RosterEntry = z.infer<typeof rosterEntrySchema>;

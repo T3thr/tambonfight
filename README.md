@@ -7,11 +7,11 @@ A physics auto-battler where Thai street archetypes and animals clash in neighbo
 | Milestone | Scope | State |
 | :--- | :--- | :--- |
 | **M1** | Deterministic physics kernel, map validator | Done (`v0.1.0-m1`) |
-| **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Next |
+| **M2** | Battle system, 8 fighters, 4 launch maps, balance runner | Battle system built, content next |
 | **M3** | PixiJS arena, sticker fighters, arcade intro | Planned |
 | **M4** | Clip studio and MP4 export | Planned |
 
-There is no playable screen yet. M1 is the headless engine and its tests.
+There is no playable screen yet, only the headless engine and its tests.
 
 ## Quickstart
 

@@ -41,7 +41,8 @@ export function checksum(value: unknown, hash = FNV_OFFSET): number {
         const proto: unknown = Object.getPrototypeOf(value);
         if (proto !== Object.prototype && proto !== null) throw new TypeError("Cannot checksum a non-plain object");
       }
-      const items = Array.isArray(value) ? value : Object.values(value);
+      // Names count too: with optional fields, { isTaunt: true } and { consumeOnHit: true } would otherwise be equal.
+      const items = Array.isArray(value) ? value : Object.entries(value).flat();
       hash = hashNumber(hash, items.length);
       for (const item of items) hash = checksum(item, hash);
       return hash;

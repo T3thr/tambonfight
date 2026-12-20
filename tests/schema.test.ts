@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
-import { abilitySchema, statusSchema } from "../src/core/schema/gas";
+import { abilitySchema, statusSchema, synergySchema } from "../src/core/schema/gas";
 import { matchConfigSchema } from "../src/core/schema/match";
 import { rosterEntrySchema } from "../src/core/schema/roster";
 import { rulesetSchema } from "../src/core/schema/ruleset";
@@ -58,8 +58,16 @@ describe("rosterEntrySchema", () => {
     ["a status as an innate tag", { tags: ["species.animal", "status.shield"] }, "tags"],
     ["a body wider than maps are checked for", { stats: { ...entry.stats, radius: 0.7 } }, "stats.radius"],
     ["a backwards damage range", { stats: { ...entry.stats, contactDamage: { min: 9, max: 5 } } }, "stats.contactDamage"],
+    ["a primary active it does not have", { abilities: ["bark"], primaryActiveId: "bite" }, "primaryActiveId"],
+    ["the same ability twice", { abilities: ["bark", "bark"] }, "abilities"],
   ])("rejects %s", (_, change, path) => {
     expect(problems(rosterEntrySchema, { ...entry, ...change })).toContain(path);
+  });
+
+  it("accepts any number of abilities, with or without a primary one", () => {
+    const abilities = ["bark", "bite", "manners"];
+    expect(problems(rosterEntrySchema, { ...entry, abilities, primaryActiveId: "bite" })).toEqual([]);
+    expect(problems(rosterEntrySchema, { ...entry, abilities, primaryActiveId: null })).toEqual([]);
   });
 });
 
@@ -119,6 +127,82 @@ describe("GAS definitions", () => {
     ["a misspelt field", { telegraph: 20 }, ""],
   ])("rejects %s", (_, change, path) => {
     expect(problems(abilitySchema, { ...checkpoint, ...change })).toEqual([path]);
+  });
+});
+
+describe("M2 primitives", () => {
+  const unit = fighters[0]!.stats;
+  const ability = {
+    id: "trick",
+    nameTh: "กลเม็ด",
+    tags: [],
+    trigger: { kind: "charged", chargeTicks: 60 },
+    telegraphTicks: 0,
+    delivery: { kind: "self" },
+    effects: [{ kind: "grant_guard", charges: 1, durationTicks: 180 }],
+    modifiers: [],
+  };
+  const stun = {
+    id: "stunned",
+    nameTh: "มึนงง",
+    tags: ["status.cc.hard", "status.stunned"],
+    stackingPolicy: "RefreshDuration",
+    durationTicks: 60,
+    maxStacks: 1,
+    modifiers: [],
+    blocksMovement: true,
+    blocksCasting: true,
+  };
+  const taunt = { ...stun, tags: ["status.cc.soft"], blocksMovement: undefined, blocksCasting: undefined, isTaunt: true };
+
+  it.each([
+    ["a guard", {}],
+    ["a blink below a health threshold", {
+      trigger: { kind: "hp_threshold", hpRatio: 0.35, maxUsesPerMatch: 1 },
+      effects: [{ kind: "blink_decoy", unit, lifetimeTicks: 180, distance: 5, clearance: 0.3 }],
+    }],
+    ["a trail", {
+      delivery: { kind: "trail", radius: 0.5, nodeIntervalTicks: 6, nodeLifetimeTicks: 90 },
+      effects: [{ kind: "apply_status", statusId: "slipstream", stacks: 1, to: "allies" }],
+    }],
+    ["a reaction to bouncing off a wall", { trigger: { kind: "event", on: "on_wall_bounce" } }],
+    ["a larger zone, or more damage beside a hurt teammate", {
+      modifiers: [
+        { stat: "zone_radius", bucket: "mul", value: 1.25, when: { zoneTags: ["zone.road"] } },
+        { stat: "damage", bucket: "add", value: 0.2, when: { allyBelowHpRatio: 0.4 } },
+      ],
+    }],
+  ])("can express %s", (_, change) => {
+    expect(problems(abilitySchema, { ...ability, ...change })).toEqual([]);
+  });
+
+  it("can express a stun, a taunt, a drunken aim and a one-shot counter", () => {
+    const buff = { ...stun, tags: ["status.buff"], blocksMovement: undefined, blocksCasting: undefined };
+    for (const status of [stun, taunt, { ...buff, deflectDegrees: 25 }, { ...buff, consumeOnHit: true }]) {
+      expect(problems(statusSchema, status)).toEqual([]);
+    }
+  });
+
+  it.each([
+    ["a stun that dodges diminishing returns", { ...stun, tags: ["status.debuff"] }, "tags"],
+    ["hard CC that blocks nothing", { ...stun, blocksMovement: false, blocksCasting: false }, "tags"],
+    ["a stun that never ends", { ...stun, durationTicks: null }, "durationTicks"],
+    ["a taunt that is not soft CC", { ...taunt, tags: ["status.debuff"] }, "isTaunt"],
+  ])("rejects %s", (_, status, path) => {
+    expect(problems(statusSchema, status)).toEqual([path]);
+  });
+
+  it("holds synergies to ascending steps of 2, 4 and 6", () => {
+    const modifiers = [{ stat: "speed", bucket: "add", value: 0.08 }];
+    const steps = (...counts: number[]) => ({
+      id: "street",
+      nameTh: "สายถนน",
+      tag: "faction.street",
+      breakpoints: counts.map((count) => ({ count, modifiers })),
+    });
+    expect(problems(synergySchema, steps(2, 4, 6))).toEqual([]);
+    expect(problems(synergySchema, steps(4, 2))).toEqual(["breakpoints"]);
+    expect(problems(synergySchema, steps(3))).toEqual(["breakpoints.0.count"]);
   });
 });
 
