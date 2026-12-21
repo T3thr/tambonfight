@@ -71,10 +71,13 @@ describe("the HUD", () => {
     const draw = () => renderToStaticMarkup(createElement(Hud, { hud: hudSnapshot(state, match.lineup) }));
     const before = draw();
     for (const { fighter } of match.lineup) expect(before).toContain(`พลังชีวิต ${shortName(fighter.nameTh)}`);
-    expect(before.match(/role="meter"/g)).toHaveLength(8);
-    expect(before).not.toContain('role="status"');
+    expect(before.match(/<meter\b/g)).toHaveLength(8);
+    expect(before).not.toContain('role="meter"');
+    expect(before).not.toContain("<output");
     while (!state.result) stepMatch(state);
-    expect(draw()).toMatch(/role="status".*(ทีมแดงชนะ|ทีมน้ำเงินชนะ|เสมอ)/);
+    const after = draw();
+    expect(after).toMatch(/<output\b.*(ทีมแดงชนะ|ทีมน้ำเงินชนะ|เสมอ)/);
+    expect(after).not.toContain('role="status"');
   });
 });
 
@@ -164,7 +167,8 @@ const EXEMPT: Record<string, string> = {
 };
 
 describe("WCAG 2.1 contrast", () => {
-  it.each(PAIRS.map((pair) => [`${pair.where} (${pair.fg} on ${pair.bg}${pair.alpha ? ` at ${pair.alpha}` : ""})`, pair] as const))("%s", (_, { alpha, bg, fg, min }) => {
+  const alphaNote = (alpha: number | undefined) => (alpha ? ` at ${alpha}` : "");
+  it.each(PAIRS.map((pair) => [`${pair.where} (${pair.fg} on ${pair.bg}${alphaNote(pair.alpha)})`, pair] as const))("%s", (_, { alpha, bg, fg, min }) => {
     expect(contrast(fg, bg, alpha)).toBeGreaterThanOrEqual(min);
   });
 

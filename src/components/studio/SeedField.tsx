@@ -1,12 +1,13 @@
 import { BUTTON_PLAIN, FIELD, LABEL } from "../ui/controls";
 
-export function SeedField({ onChange, seed }: { seed: string; onChange: (seed: string) => void }) {
+export function SeedField({ onChange, seed }: Readonly<{ seed: string; onChange: (seed: string) => void }>) {
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
-        const next = String(new FormData(event.currentTarget).get("seed")).trim();
+        const raw = new FormData(event.currentTarget).get("seed");
+        const next = typeof raw === "string" ? raw.trim() : "";
         if (next) onChange(next);
       }}
     >

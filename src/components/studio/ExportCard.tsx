@@ -14,7 +14,7 @@ const MODES: Record<ExportSupport["mode"], { badge: string; style: string; note:
 };
 
 /** Turns the match on the stage into a file. */
-export function ExportCard({ clip, match }: { clip: ClipExport; match: ArenaMatch }) {
+export function ExportCard({ clip, match }: Readonly<{ clip: ClipExport; match: ArenaMatch }>) {
   const director = useStudio((state) => state.director);
   const { cancel, start, status, support } = clip;
   const mode = support && MODES[support.mode];
@@ -39,7 +39,7 @@ export function ExportCard({ clip, match }: { clip: ClipExport; match: ArenaMatc
       {running ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3 font-bold">
-            <p role="status">{PHASES[status.phase]}</p>
+            <output className="block">{PHASES[status.phase]}</output>
             <span className="tabular-nums">{status.percent}%</span>
           </div>
           <ProgressBar label={PHASES[status.phase]} percent={status.percent} />
@@ -54,12 +54,12 @@ export function ExportCard({ clip, match }: { clip: ClipExport; match: ArenaMatc
       )}
 
       {status.step === "done" && (
-        <p role="status" className="text-sm">
+        <output className="block text-sm">
           <span className="font-bold">ได้ไฟล์แล้ว</span> <span className="break-all">{status.name}</span> <span className="tabular-nums">({megabytes(status.bytes)})</span>{" "}
           <a href={status.url} download={status.name} className={TEXT_LINK}>
             ดาวน์โหลดอีกครั้ง
           </a>
-        </p>
+        </output>
       )}
       {status.step === "failed" && (
         <p role="alert" className="border-2 border-ink bg-white p-3 text-sm">

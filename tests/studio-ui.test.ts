@@ -90,7 +90,8 @@ describe("the pages on the server", () => {
   it("render the replays as an empty shelf, with no date and no claim that there are none", () => {
     const html = renderBare(ReplaysPage);
     expect(html).toContain("รีเพลย์ที่บันทึก");
-    expect(html).toContain('role="status"');
+    expect(html).toMatch(/<output\b/);
+    expect(html).not.toContain('role="status"');
     expect(html).not.toContain("ยังไม่มีรีเพลย์");
     expect(html).not.toContain("บันทึกเมื่อ");
   });
@@ -138,7 +139,7 @@ describe("configToSetup", () => {
 /* ─── Synergies ────────────────────────────────────────────── */
 
 describe("the team bonus chips", () => {
-  const [animals] = game.synergies.filter(({ tag }) => tag === "species.animal");
+  const animals = game.synergies.find(({ tag }) => tag === "species.animal");
 
   it("name the step a team has reached and the next one, through 2, 4 and 6", () => {
     // Six different animals do not exist yet, so the chips are asked about made-up ones.

@@ -6,7 +6,7 @@ import { BUTTON_PLAIN, FIELD } from "../ui/controls";
 import { challengeUrl } from "./link";
 
 /** Copies a challenge link to `config`. It says so until the match becomes another one, since the link is then out of date. */
-export function CopyLinkButton({ config }: { config: MatchConfig }) {
+export function CopyLinkButton({ config }: Readonly<{ config: MatchConfig }>) {
   const [copy, setCopy] = useState<{ config: MatchConfig; url: string; ok: boolean } | null>(null);
   const current = copy?.config === config ? copy : null;
 
@@ -22,9 +22,7 @@ export function CopyLinkButton({ config }: { config: MatchConfig }) {
       <button type="button" className={BUTTON_PLAIN} onClick={run}>
         {current?.ok ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์ท้าสู้"}
       </button>
-      <span role="status" className="sr-only">
-        {current?.ok ? "คัดลอกลิงก์แล้ว" : ""}
-      </span>
+      <output className="sr-only">{current?.ok ? "คัดลอกลิงก์แล้ว" : ""}</output>
       {current && !current.ok && (
         <label className="block text-sm">
           เบราว์เซอร์ไม่ให้คัดลอกอัตโนมัติ แตะลิงก์แล้วคัดลอกเอง{" "}

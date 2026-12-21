@@ -38,9 +38,7 @@ export function ReplaysView() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 lg:px-6">
       {shelf.step === "loading" && (
-        <p role="status" className="py-10 text-paper/80">
-          กำลังเปิดรีเพลย์ในเบราว์เซอร์นี้
-        </p>
+        <output className="block py-10 text-paper/80">กำลังเปิดรีเพลย์ในเบราว์เซอร์นี้</output>
       )}
       {shelf.step === "failed" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-3 border-ink bg-paper p-4 text-ink shadow-hard">

@@ -22,7 +22,7 @@ const ROSTER = game.roster.map((fighter) => {
 const nickname = (fighterId: string) => ROSTER.find(({ id }) => id === fighterId)!.name;
 
 /** Choose a slot above, then a sticker below. */
-export function DraftBoard({ onPick, onSlot, setup, slot }: DraftProps) {
+export function DraftBoard({ onPick, onSlot, setup, slot }: Readonly<DraftProps>) {
   const { fighters, id: mode } = modeOf(setup.mode);
   const picks = setup.picks.slice(0, fighters);
   const seats = picks.map((fighterId, i) => ({ fighterId, i, teamId: teamOf(mode, i) }));
@@ -73,36 +73,38 @@ export function DraftBoard({ onPick, onSlot, setup, slot }: DraftProps) {
       <p id="draft-hint" className="text-sm text-pencil">
         กดสติกเกอร์เพื่อเปลี่ยนตัวในช่อง {slot + 1}
       </p>
-      <div role="group" aria-labelledby="draft-hint" className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4">
-        {ROSTER.map(({ id, name, tags }) => {
-          const chosen = picks[slot] === id;
-          const taken = seats.filter(({ fighterId }) => fighterId === id);
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={chosen}
-              onClick={() => onPick(id)}
-              className={`relative flex min-w-0 cursor-pointer flex-col items-center border-2 border-ink pb-2 transition-colors focus-ring ${chosen ? "bg-ink text-paper" : "bg-white text-ink hover:bg-putty"}`}
-            >
-              <img src={stickerSrc(id)} alt="" width={112} height={112} className="h-24 w-28 max-w-full object-contain" />
-              <span className="w-full truncate px-1 text-sm leading-6 font-bold">{name}</span>
-              <span className={`text-xs leading-5 ${chosen ? "text-paper/80" : "text-pencil"}`}>{tags}</span>
-              <span className="absolute top-1 left-1 flex flex-col gap-1">
-                {taken.map(({ i, teamId }) => (
-                  <span key={i} className="flex border-2 border-ink bg-ink text-xs leading-4 font-bold text-paper tabular-nums">
-                    <span className="w-2.5" style={{ background: teamColor(teamId) }} />
-                    <span className="px-1">
-                      <span className="sr-only">อยู่ช่อง </span>
-                      {i + 1}
+      <fieldset aria-labelledby="draft-hint" className="min-w-0">
+        <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4">
+          {ROSTER.map(({ id, name, tags }) => {
+            const chosen = picks[slot] === id;
+            const taken = seats.filter(({ fighterId }) => fighterId === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={chosen}
+                onClick={() => onPick(id)}
+                className={`relative flex min-w-0 cursor-pointer flex-col items-center border-2 border-ink pb-2 transition-colors focus-ring ${chosen ? "bg-ink text-paper" : "bg-white text-ink hover:bg-putty"}`}
+              >
+                <img src={stickerSrc(id)} alt="" width={112} height={112} className="h-24 w-28 max-w-full object-contain" />
+                <span className="w-full truncate px-1 text-sm leading-6 font-bold">{name}</span>
+                <span className={`text-xs leading-5 ${chosen ? "text-paper/80" : "text-pencil"}`}>{tags}</span>
+                <span className="absolute top-1 left-1 flex flex-col gap-1">
+                  {taken.map(({ i, teamId }) => (
+                    <span key={i} className="flex border-2 border-ink bg-ink text-xs leading-4 font-bold text-paper tabular-nums">
+                      <span className="w-2.5" style={{ background: teamColor(teamId) }} />
+                      <span className="px-1">
+                        <span className="sr-only">อยู่ช่อง </span>
+                        {i + 1}
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+                  ))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
     </section>
   );
 }

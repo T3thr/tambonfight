@@ -11,7 +11,7 @@ export const LABEL = "text-sm font-bold text-pencil";
 export const FIELD = "min-h-11 min-w-0 border-2 border-ink bg-white px-3 focus-ring";
 export const TEXT_LINK = "underline underline-offset-4 focus-ring";
 
-export function Toggle({ checked, label, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+export function Toggle({ checked, label, onChange }: Readonly<{ label: string; checked: boolean; onChange: (checked: boolean) => void }>) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-3 font-bold">
       <input type="checkbox" className="size-5 shrink-0 accent-ink focus-ring" checked={checked} onChange={(event) => onChange(event.target.checked)} />
@@ -35,7 +35,7 @@ interface ChoiceProps<T extends string | number> {
 }
 
 /** Radio buttons that look like one segmented control. */
-export function Choice<T extends string | number>({ columns = 3, label, onChange, options, value }: ChoiceProps<T>) {
+export function Choice<T extends string | number>({ columns = 3, label, onChange, options, value }: Readonly<ChoiceProps<T>>) {
   return (
     <fieldset className="min-w-0">
       <legend className={LABEL}>{label}</legend>
@@ -52,10 +52,11 @@ export function Choice<T extends string | number>({ columns = 3, label, onChange
 }
 
 /** Filled like the charge bar of the HUD: marigold on an ink track. */
-export function ProgressBar({ label, percent }: { label: string; percent: number }) {
+export function ProgressBar({ label, percent }: Readonly<{ label: string; percent: number }>) {
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} className="h-4 border-2 border-ink bg-ink">
-      <div className="h-full origin-left bg-marigold" style={{ transform: `scaleX(${percent / 100})` }} />
+    <div className="relative h-4 border-2 border-ink bg-ink">
+      <progress className="sr-only" max={100} value={percent} aria-label={label} />
+      <div aria-hidden="true" className="h-full origin-left bg-marigold" style={{ transform: `scaleX(${percent / 100})` }} />
     </div>
   );
 }

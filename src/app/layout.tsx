@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   icons: "/sprites/fighters/temple_dog/idle.png",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // Browser extensions write attributes onto these two elements before React hydrates. Nothing below them is exempt.
     <html lang="th" suppressHydrationWarning>

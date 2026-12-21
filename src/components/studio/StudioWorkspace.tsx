@@ -130,7 +130,7 @@ function TabList() {
 }
 
 /** All three stay mounted, so a search, an export and half-typed text outlive a look at another tab. */
-function Panel({ children, id, locked = false }: { id: StudioTab; locked?: boolean; children: ReactNode }) {
+function Panel({ children, id, locked = false }: Readonly<{ id: StudioTab; locked?: boolean; children: ReactNode }>) {
   const open = useStudio((state) => state.tab === id);
   return (
     <div role="tabpanel" id={`panel-${id}`} aria-labelledby={`tab-${id}`} hidden={!open}>

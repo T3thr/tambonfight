@@ -27,6 +27,14 @@ export interface HudState {
   result: MatchResult | null;
 }
 
+type AbilitySlot = MatchState["bodies"][number]["abilities"][number];
+
+/** How full a charged skill is. Any other trigger never charges. */
+function chargeOf(slot: AbilitySlot | undefined): number {
+  const trigger = slot?.ability.trigger;
+  return trigger?.kind === "charged" ? slot!.charge / trigger.chargeTicks : 0;
+}
+
 const secondsUntil = (tick: number, now: number) => Math.max(0, Math.ceil((tick - now) / TICKS_PER_SECOND));
 
 /** What the HUD shows, copied out of the state so that React never holds on to anything the kernel changes. */
@@ -36,7 +44,6 @@ export function hudSnapshot(state: MatchState, lineup: readonly LineupEntry[]): 
     fighters: lineup.map(({ entityId, fighter, teamId }) => {
       const body = bodies.find((candidate) => candidate.entityId === entityId);
       const slot = body?.abilities.find(({ ability }) => ability.id === fighter.primaryActiveId);
-      const trigger = slot?.ability.trigger;
       const statuses = [...new Map(body?.statuses.map((status) => [status.def.id, status])).values()];
       return {
         entityId,
@@ -45,7 +52,7 @@ export function hudSnapshot(state: MatchState, lineup: readonly LineupEntry[]): 
         name: shortName(fighter.nameTh),
         hp: body?.hp ?? 0,
         maxHp: fighter.stats.maxHp,
-        charge: fighter.primaryActiveId === null ? null : trigger?.kind === "charged" ? slot!.charge / trigger.chargeTicks : 0,
+        charge: fighter.primaryActiveId === null ? null : chargeOf(slot),
         stacks: statuses
           .filter(({ def }) => def.maxStacks > 1)
           .map(({ def, stacks }) => ({ id: def.id, name: def.nameTh, count: Math.floor(stacks), max: def.maxStacks })),
@@ -78,10 +85,13 @@ const TEAM_NAMES = ["ทีมแดง", "ทีมน้ำเงิน"];
 /** A challenge link may number its teams as it likes. */
 export const teamName = (teamId: number) => TEAM_NAMES[teamId] ?? `ทีม ${teamId + 1} `;
 
+const winnerName = (lead: FighterStatus, solo: boolean) => (solo ? lead.name : teamName(lead.teamId));
+
 /** What the banner says once the match is over. No winners is a draw. */
 export function verdictOf({ fighters, result, solo }: HudState) {
   if (!result) return null;
   const winners = fighters.filter(({ teamId }) => teamId === result.winnerTeamId);
-  const title = winners.length === 0 ? "เสมอ" : `${solo ? winners[0]!.name : teamName(winners[0]!.teamId)}ชนะ`;
+  const lead = winners[0];
+  const title = lead ? `${winnerName(lead, solo)}ชนะ` : "เสมอ";
   return { reason: result.reason === "time_limit" ? "หมดเวลา" : "น็อก!", title, winners };
 }

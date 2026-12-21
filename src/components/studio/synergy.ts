@@ -22,7 +22,7 @@ export function teamSynergies(team: readonly RosterEntry[], synergies: readonly 
     .map(({ breakpoints, id, nameTh, tag }) => {
       const count = distinct.filter(({ tags }) => hasTag(tags, tag)).length;
       const steps = breakpoints.map((step) => step.count);
-      return { id, name: nameTh, count, steps, active: steps.filter((step) => step <= count).at(-1) ?? null, next: steps.find((step) => step > count) ?? null };
+      return { id, name: nameTh, count, steps, active: steps.findLast((step) => step <= count) ?? null, next: steps.find((step) => step > count) ?? null };
     })
     .filter(({ count }) => count > 0)
     .sort((a, b) => b.count - a.count);

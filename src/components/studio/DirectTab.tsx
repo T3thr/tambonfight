@@ -9,7 +9,7 @@ const HOOK_LETTERS = 40;
 const WATERMARK_LETTERS = 24;
 
 /** Tab 2: how the match looks and sounds as a clip. */
-export function DirectTab({ playback }: { playback: PlaybackState }) {
+export function DirectTab({ playback }: Readonly<{ playback: PlaybackState }>) {
   const director = useStudio((state) => state.director);
   const change = useStudio((state) => state.changeDirector);
   const { playing, restart, setSpeed, speed, step, toggle } = playback;
@@ -68,7 +68,7 @@ export function DirectTab({ playback }: { playback: PlaybackState }) {
   );
 }
 
-function Group({ children, title }: { title: string; children: ReactNode }) {
+function Group({ children, title }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <fieldset className="min-w-0">
       <legend className={LABEL}>{title}</legend>
@@ -86,7 +86,7 @@ interface TextFieldProps {
   onChange: (value: string) => void;
 }
 
-function TextField({ hint, id, label, limit, onChange, value }: TextFieldProps) {
+function TextField({ hint, id, label, limit, onChange, value }: Readonly<TextFieldProps>) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">

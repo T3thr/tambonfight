@@ -15,7 +15,7 @@ interface Saved {
 }
 
 /** Keeps the match and how it was directed in this browser. What it says holds until either one changes. */
-export function SaveReplayCard({ match }: { match: ArenaMatch }) {
+export function SaveReplayCard({ match }: Readonly<{ match: ArenaMatch }>) {
   const director = useStudio((state) => state.director);
   const [last, setLast] = useState<Saved | null>(null);
   const outcome = last?.match === match && last.director === director ? last.outcome : null;
@@ -42,7 +42,7 @@ export function SaveReplayCard({ match }: { match: ArenaMatch }) {
       <button type="button" className={BUTTON_PLAIN} disabled={outcome === "saving" || outcome === "saved"} onClick={() => void save()}>
         {outcome === "saved" ? "บันทึกแล้ว" : "บันทึกรีเพลย์"}
       </button>
-      <p role="status" className="text-sm">
+      <output className="block text-sm">
         {outcome === "saved" && (
           <Link href="/replays" className={`${TEXT_LINK} font-bold`}>
             ไปดูรีเพลย์ที่บันทึก
@@ -50,7 +50,7 @@ export function SaveReplayCard({ match }: { match: ArenaMatch }) {
         )}
         {outcome === "no_storage" && "เบราว์เซอร์นี้ไม่มีที่เก็บข้อมูล บันทึกไม่ได้ ลองคัดลอกลิงก์ท้าสู้เก็บไว้แทน"}
         {outcome === "failed" && "บันทึกไม่สำเร็จ พื้นที่ของเบราว์เซอร์อาจเต็ม ลองลบรีเพลย์เก่าก่อน"}
-      </p>
+      </output>
     </section>
   );
 }

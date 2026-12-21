@@ -48,9 +48,9 @@ export function ScoutCard() {
 
       {running && <ProgressBar label="ความคืบหน้าการคัดฉาก" percent={Math.round((scout.done / scout.total) * 100)} />}
       {scout.status !== "idle" && (
-        <p role="status" className="text-sm tabular-nums">
+        <output className="block text-sm tabular-nums">
           {scout.status === "failed" ? "คัดฉากไม่สำเร็จ ลองเริ่มใหม่อีกครั้ง" : summary(scout.done, scout.total, scout.hits.length, running)}
-        </p>
+        </output>
       )}
       {scout.hits.length > 0 && (
         <ol className="border-2 border-ink bg-white">
@@ -69,7 +69,7 @@ function summary(done: number, total: number, hits: number, running: boolean): s
   return hits > 0 ? `${tried} คัดมาให้ ${hits} แมตช์` : `${tried} ยังไม่เจอแมตช์ที่ตรง ลองเลือกเงื่อนไขน้อยลงหรือเพิ่มจำนวนซีด`;
 }
 
-function Hit({ hit: { analysis, seed }, onUse, rank, used }: { hit: ScoutHit; rank: number; used: boolean; onUse: () => void }) {
+function Hit({ hit: { analysis, seed }, onUse, rank, used }: Readonly<{ hit: ScoutHit; rank: number; used: boolean; onUse: () => void }>) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-ink p-3 not-first:border-t-2">
       <span className="w-14 shrink-0 text-center">

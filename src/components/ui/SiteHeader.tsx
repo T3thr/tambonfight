@@ -7,7 +7,7 @@ const PAGES = [
 ] as const;
 
 /** The name, where you are and where else to go. `title` is the heading of the page. */
-export function SiteHeader({ current, title }: { current: (typeof PAGES)[number]["href"]; title: string }) {
+export function SiteHeader({ current, title }: Readonly<{ current: (typeof PAGES)[number]["href"]; title: string }>) {
   return (
     <header className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3 lg:px-6">
       <div className="flex items-baseline gap-3">

@@ -4,8 +4,13 @@ import { densityOf, verdictOf, type Density, type FighterStatus, type HudState }
 
 const sprite = (fighterId: string, state: string) => `/sprites/fighters/${fighterId}/${state}.png`;
 
+const poseOf = (fallen: boolean, won: boolean) => {
+  if (fallen) return "ko";
+  return won ? "win" : "idle";
+};
+
 /** Everything above the arena, inside the area TikTok leaves free. */
-export function Hud({ hud }: { hud: HudState }) {
+export function Hud({ hud }: Readonly<{ hud: HudState }>) {
   const { fighters, result, ringIn, secondsLeft } = hud;
   const side = (parity: number) => fighters.filter((_, i) => i % 2 === parity);
   const density = densityOf(fighters.length);
@@ -28,7 +33,7 @@ export function Hud({ hud }: { hud: HudState }) {
   );
 }
 
-function Clock({ ringIn, secondsLeft }: Pick<HudState, "ringIn" | "secondsLeft">) {
+function Clock({ ringIn, secondsLeft }: Readonly<Pick<HudState, "ringIn" | "secondsLeft">>) {
   const closing = ringIn === 0;
   return (
     <div className="w-[132px] border-3 border-ink bg-ink text-center text-paper shadow-hard" role="timer" aria-label={`เหลือเวลา ${secondsLeft} วินาที`}>
@@ -47,7 +52,7 @@ interface CardProps {
   won: boolean;
 }
 
-function FighterCard({ density, fighter, flipped, won }: CardProps) {
+function FighterCard({ density, fighter, flipped, won }: Readonly<CardProps>) {
   const { charge, chips, fighterId, hp, maxHp, name, stacks, teamId } = fighter;
   const fallen = hp <= 0;
   const color = teamColor(teamId);
@@ -77,7 +82,7 @@ function FighterCard({ density, fighter, flipped, won }: CardProps) {
     >
       <div className={`relative shrink-0 border-ink ${flipped ? "border-l-3" : "border-r-3"}`} style={{ width: density.portrait, background: color }}>
         <img
-          src={sprite(fighterId, fallen ? "ko" : won ? "win" : "idle")}
+          src={sprite(fighterId, poseOf(fallen, won))}
           alt=""
           className={`absolute bottom-[-4%] left-1/2 max-w-none -translate-x-1/2 ${flipped ? "-scale-x-100" : ""}`}
           style={{ width: density.portrait * density.art }}
@@ -103,22 +108,16 @@ const fill = (share: number, flipped: boolean): CSSProperties => ({
   transformOrigin: flipped ? "right" : "left",
 });
 
-function HpBar({ color, density, flipped, hp, label, maxHp }: { hp: number; maxHp: number; color: string; density: Density; flipped: boolean; label: string }) {
+function HpBar({ color, density, flipped, hp, label, maxHp }: Readonly<{ hp: number; maxHp: number; color: string; density: Density; flipped: boolean; label: string }>) {
   const share = hp / maxHp;
   return (
-    <div
-      className="relative border-3 border-ink bg-ink"
-      style={{ height: density.hp }}
-      role="meter"
-      aria-label={`พลังชีวิต ${label}`}
-      aria-valuemin={0}
-      aria-valuemax={maxHp}
-      aria-valuenow={Math.max(0, hp)}
-    >
+    <div className="relative border-3 border-ink bg-ink" style={{ height: density.hp }}>
+      <meter className="sr-only" min={0} max={maxHp} value={Math.max(0, hp)} aria-label={`พลังชีวิต ${label}`} />
       {/* What was just lost drains a moment later. */}
-      <div className="absolute inset-0 bg-paper/45 transition-transform delay-200 duration-500 ease-snap" style={fill(share, flipped)} />
-      <div className="absolute inset-0 transition-transform duration-100 ease-snap" style={{ ...fill(share, flipped), background: color }} />
+      <div aria-hidden="true" className="absolute inset-0 bg-paper/45 transition-transform delay-200 duration-500 ease-snap" style={fill(share, flipped)} />
+      <div aria-hidden="true" className="absolute inset-0 transition-transform duration-100 ease-snap" style={{ ...fill(share, flipped), background: color }} />
       <span
+        aria-hidden="true"
         className={`absolute inset-y-0 flex items-center font-black text-white tabular-nums [paint-order:stroke] [-webkit-text-stroke:5px_var(--color-ink)] ${flipped ? "left-[8px]" : "right-[8px]"}`}
         style={{ fontSize: density.hpText }}
       >
@@ -128,23 +127,16 @@ function HpBar({ color, density, flipped, hp, label, maxHp }: { hp: number; maxH
   );
 }
 
-function ChargeBar({ charge, flipped, height, label }: { charge: number; height: number; flipped: boolean; label: string }) {
+function ChargeBar({ charge, flipped, height, label }: Readonly<{ charge: number; height: number; flipped: boolean; label: string }>) {
   return (
-    <div
-      className="relative border-2 border-ink bg-ink"
-      style={{ height }}
-      role="meter"
-      aria-label={`เกจสกิล ${label}`}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(charge * 100)}
-    >
-      <div className={`absolute inset-0 transition-transform duration-100 ease-linear ${charge >= 1 ? "bg-marigold" : "bg-marigold/75"}`} style={fill(charge, flipped)} />
+    <div className="relative border-2 border-ink bg-ink" style={{ height }}>
+      <meter className="sr-only" min={0} max={100} value={Math.round(charge * 100)} aria-label={`เกจสกิล ${label}`} />
+      <div aria-hidden="true" className={`absolute inset-0 transition-transform duration-100 ease-linear ${charge >= 1 ? "bg-marigold" : "bg-marigold/75"}`} style={fill(charge, flipped)} />
     </div>
   );
 }
 
-function Pips({ count, height, label, max, size }: { label: string; count: number; max: number; size: number; height: number }) {
+function Pips({ count, height, label, max, size }: Readonly<{ label: string; count: number; max: number; size: number; height: number }>) {
   return (
     <span className="flex shrink-0 items-center gap-[3px] font-bold whitespace-nowrap" style={{ fontSize: size, height }} aria-label={`${label} ${count} จาก ${max}`}>
       <span className="mr-[3px]">{label}</span>
@@ -156,26 +148,26 @@ function Pips({ count, height, label, max, size }: { label: string; count: numbe
 }
 
 /** Above the like button, over the far end of the arena. It waits for the last hit to land before it comes in. */
-function Banner({ hud }: { hud: HudState }) {
+function Banner({ hud }: Readonly<{ hud: HudState }>) {
   const verdict = verdictOf(hud);
   if (!verdict) return null;
   const { reason, title, winners } = verdict;
   const color = winners.length === 0 ? "var(--color-paper)" : teamColor(winners[0]!.teamId);
   return (
-    <div className="absolute top-[560px] left-[40px] w-[1000px] -rotate-3 animate-banner" role="status">
-      <div className="relative flex h-[232px] items-center border-5 border-ink shadow-hard halftone" style={{ backgroundColor: color }}>
-        <div className="flex shrink-0 pl-[20px]">
+    <output className="block absolute top-[560px] left-[40px] w-[1000px] -rotate-3 animate-banner">
+      <span className="relative flex h-[232px] items-center border-5 border-ink shadow-hard halftone" style={{ backgroundColor: color }}>
+        <span className="flex shrink-0 pl-[20px]">
           {winners.map(({ entityId, fighterId }) => (
             <img key={entityId} src={sprite(fighterId, "win")} alt="" className="mt-[-70px] w-[250px] not-first:ml-[-130px]" />
           ))}
-        </div>
-        <div className="min-w-0 flex-1 px-[28px]">
-          <p className="inline-block border-3 border-ink bg-ink px-[16px] text-[34px] leading-[50px] font-bold text-paper">
+        </span>
+        <span className="block min-w-0 flex-1 px-[28px]">
+          <span className="inline-block border-3 border-ink bg-ink px-[16px] text-[34px] leading-[50px] font-bold text-paper">
             {reason}
-          </p>
-          <p className={`${hud.solo ? "text-[84px]" : "text-[66px]"} leading-[120px] font-black whitespace-nowrap text-white [paint-order:stroke] [-webkit-text-stroke:14px_var(--color-ink)]`}>{title}</p>
-        </div>
-      </div>
-    </div>
+          </span>
+          <span className={`block ${hud.solo ? "text-[84px]" : "text-[66px]"} leading-[120px] font-black whitespace-nowrap text-white [paint-order:stroke] [-webkit-text-stroke:14px_var(--color-ink)]`}>{title}</span>
+        </span>
+      </span>
+    </output>
   );
 }

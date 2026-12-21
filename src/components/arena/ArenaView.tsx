@@ -64,7 +64,7 @@ function clearStage(context: CanvasRenderingContext2D): void {
 }
 
 /** One match: the intro, then the PixiJS arena with the Canvas 2D text over it and the HUD over both. */
-export function ArenaView({ controls, director, match, paused = false, showSafeZones }: ArenaViewProps) {
+export function ArenaView({ controls, director, match, paused = false, showSafeZones }: Readonly<ArenaViewProps>) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLCanvasElement>(null);

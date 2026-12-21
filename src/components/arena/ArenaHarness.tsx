@@ -7,6 +7,8 @@ import { ArenaView } from "./ArenaView";
 import { buildMatch, changeSetup, DEFAULT_SETUP, game, modeOf, MODES, type MatchSetup } from "./match-setup";
 
 const SPEEDS = [0.5, 1, 2];
+/** Every pick slot the largest mode has, so a select keeps its key whatever fighter is in it. */
+const SLOTS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 /** A test bench for the arena: pick a seeded match, run it and look closely. Clips are made in /studio. */
 export function ArenaHarness() {
@@ -80,7 +82,8 @@ export function ArenaHarness() {
             className="flex flex-col gap-2"
             onSubmit={(event) => {
               event.preventDefault();
-              const seed = String(new FormData(event.currentTarget).get("seed")).trim();
+              const raw = new FormData(event.currentTarget).get("seed");
+              const seed = typeof raw === "string" ? raw.trim() : "";
               if (seed) change({ seed });
             }}
           >
@@ -102,11 +105,11 @@ export function ArenaHarness() {
           <fieldset className="min-w-0">
             <legend className={LABEL}>ตัวละคร</legend>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              {setup.picks.slice(0, mode.fighters).map((fighterId, slot) => (
+              {SLOTS.slice(0, mode.fighters).map((slot) => (
                 <select
                   key={slot}
                   aria-label={`ตัวละครช่อง ${slot + 1}`}
-                  value={fighterId}
+                  value={setup.picks[slot]!}
                   onChange={(event) => pick(slot, event.target.value)}
                   className="min-h-11 min-w-0 border-2 border-ink bg-white px-2 focus-ring"
                 >

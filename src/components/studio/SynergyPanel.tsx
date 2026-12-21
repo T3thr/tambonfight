@@ -7,7 +7,7 @@ import { teamSynergies, type SynergyStatus } from "./synergy";
 const FIRST_STEP = Math.min(...game.synergies.flatMap(({ breakpoints }) => breakpoints.map(({ count }) => count)));
 
 /** What each team's draft earns, and how far it is from the next step. */
-export function SynergyPanel({ match: { lineup } }: { match: ArenaMatch }) {
+export function SynergyPanel({ match: { lineup } }: Readonly<{ match: ArenaMatch }>) {
   const teams = [...new Set(lineup.map(({ teamId }) => teamId))].map((teamId) => ({
     teamId,
     members: lineup.filter((entry) => entry.teamId === teamId).map(({ fighter }) => fighter),
@@ -39,7 +39,13 @@ export function SynergyPanel({ match: { lineup } }: { match: ArenaMatch }) {
   );
 }
 
-function SynergyChip({ synergy: { active, count, name, next, steps } }: { synergy: SynergyStatus }) {
+/** Filled once reached, bold when it is the one to go for. */
+function stepClass(step: number, count: number, next: number | null): string {
+  if (step <= count) return "bg-ink font-bold text-paper";
+  return step === next ? "bg-white font-bold" : "border-dashed bg-white text-pencil";
+}
+
+function SynergyChip({ synergy: { active, count, name, next, steps } }: Readonly<{ synergy: SynergyStatus }>) {
   const progress = [active === null ? "ยังไม่ได้โบนัส" : `ได้โบนัสขั้น ${active} ตัว`, next === null ? "ครบทุกขั้นแล้ว" : `ขั้นต่อไป ${next} ตัว`].join(" ");
   return (
     <li className={`border-2 border-ink px-2 py-1 text-sm text-ink ${active === null ? "bg-white" : "bg-marigold"}`}>
@@ -48,7 +54,7 @@ function SynergyChip({ synergy: { active, count, name, next, steps } }: { synerg
       {/* Every step in the data: filled once reached, bold when it is the one to go for. */}
       <span aria-hidden className="mt-1 flex gap-1 text-xs leading-4 tabular-nums">
         {steps.map((step) => (
-          <span key={step} className={`min-w-5 border-2 border-ink px-1 text-center ${step <= count ? "bg-ink font-bold text-paper" : step === next ? "bg-white font-bold" : "border-dashed bg-white text-pencil"}`}>
+          <span key={step} className={`min-w-5 border-2 border-ink px-1 text-center ${stepClass(step, count, next)}`}>
             {step}
           </span>
         ))}

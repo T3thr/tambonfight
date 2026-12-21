@@ -14,7 +14,7 @@ export type ShelvedReplay = ReplayRecord & { opened: Opened };
 /** Only ever rendered in a browser, after the replays have loaded, so the reader's own time zone is safe here. */
 const savedAt = (time: number) => new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short" }).format(time);
 
-export function ReplayCard({ onDelete, replay }: { replay: ShelvedReplay; onDelete: () => void }) {
+export function ReplayCard({ onDelete, replay }: Readonly<{ replay: ShelvedReplay; onDelete: () => void }>) {
   const { config, createdAt, id, opened, summary, title } = replay;
   const [asking, setAsking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
@@ -30,8 +30,8 @@ export function ReplayCard({ onDelete, replay }: { replay: ShelvedReplay; onDele
   return (
     <li className="flex min-w-0 flex-col border-3 border-ink bg-paper text-ink shadow-hard">
       <div className={`flex h-24 border-b-3 border-ink ${opened.ok ? "" : "grayscale"}`}>
-        {fighters.map(({ fighterId, teamId }, i) => (
-          <span key={i} className="flex min-w-0 flex-1 items-end justify-center overflow-hidden border-ink not-first:border-l-2" style={{ background: teamColor(teamId) }}>
+        {fighters.map(({ fighterId, spawnSlot, teamId }) => (
+          <span key={spawnSlot} className="flex min-w-0 flex-1 items-end justify-center overflow-hidden border-ink not-first:border-l-2" style={{ background: teamColor(teamId) }}>
             <img src={stickerSrc(fighterId)} alt="" width={96} height={96} loading="lazy" className="size-24 max-w-none object-contain" />
           </span>
         ))}
@@ -76,14 +76,16 @@ export function ReplayCard({ onDelete, replay }: { replay: ShelvedReplay; onDele
             </>
           )}
           {asking ? (
-            <div role="group" aria-label={`ลบ ${title}`} className="flex gap-2">
-              <button type="button" className={BUTTON_FINAL} onClick={onDelete}>
-                ลบถาวร
-              </button>
-              <button ref={keep} type="button" className={BUTTON_PLAIN} onClick={() => setAsking(false)}>
-                ไม่ลบ
-              </button>
-            </div>
+            <fieldset aria-label={`ลบ ${title}`} className="min-w-0">
+              <div className="flex gap-2">
+                <button type="button" className={BUTTON_FINAL} onClick={onDelete}>
+                  ลบถาวร
+                </button>
+                <button ref={keep} type="button" className={BUTTON_PLAIN} onClick={() => setAsking(false)}>
+                  ไม่ลบ
+                </button>
+              </div>
+            </fieldset>
           ) : (
             <button type="button" aria-label={`ลบ ${title}`} className={BUTTON_PLAIN} onClick={() => setAsking(true)}>
               ลบ

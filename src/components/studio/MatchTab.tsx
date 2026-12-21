@@ -11,7 +11,7 @@ import { SynergyPanel } from "./SynergyPanel";
 const nameOf = (mapId: string) => game.maps.find(({ id }) => id === mapId)!.nameTh;
 
 /** Tab 1: who fights whom, where, by which rules and from which seed. */
-export function MatchTab({ match }: { match: ArenaMatch }) {
+export function MatchTab({ match }: Readonly<{ match: ArenaMatch }>) {
   const setup = useStudio((state) => state.setup);
   const change = useStudio((state) => state.changeSetup);
   const [chosen, setChosen] = useState(0);

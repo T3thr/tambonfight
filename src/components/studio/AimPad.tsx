@@ -26,9 +26,9 @@ interface AimPadProps {
 }
 
 /** The direction the chosen slot sets off in. */
-export function AimPad({ entry, launches = {}, onChange, slot }: AimPadProps) {
+export function AimPad({ entry, launches = {}, onChange, slot }: Readonly<AimPadProps>) {
   const aim = launches[slot];
-  const matches = ({ x, y }: Vec2) => aim !== undefined && aim.x === x && aim.y === y;
+  const matches = ({ x, y }: Vec2) => aim?.x === x && aim.y === y;
   // A challenge link may bring any angle.
   const now = aim ? (AIMS.find(matches)?.label ?? "ตามมุมในลิงก์") : "สุ่มจากซีด";
   const arrow = (direction: (typeof AIMS)[number]) => (
@@ -75,7 +75,7 @@ export function AimPad({ entry, launches = {}, onChange, slot }: AimPadProps) {
   );
 }
 
-export function AimArrow({ aim, className }: { aim: Vec2; className: string }) {
+export function AimArrow({ aim, className }: Readonly<{ aim: Vec2; className: string }>) {
   return (
     <svg viewBox="0 0 20 20" className={className} aria-hidden style={{ transform: `rotate(${(Math.atan2(aim.y, aim.x) * 180) / Math.PI}deg)` }}>
       <path d="M2 8h8V3l8 7-8 7v-5H2z" fill="currentColor" />
