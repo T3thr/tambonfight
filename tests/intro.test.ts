@@ -154,7 +154,6 @@ describe("VS badges", () => {
 });
 
 describe("meme cut-ins", () => {
-  const at = { x: 0, y: 0 };
   const telegraph = (cinematic: boolean, entityId = 2): SimulationEvent => ({ type: "ABILITY_TELEGRAPH", tick: 1, entityId, abilityId: "ufo_beam_barrage", castId: 1, ticks: 60, cinematic });
   const purge = (count: number, entityId = 1): SimulationEvent => ({ type: "PURGE", tick: 1, entityId, sourceId: 2, count });
   const watch = (...ticks: SimulationEvent[][]) => {

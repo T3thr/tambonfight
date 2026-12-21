@@ -22,6 +22,7 @@ export default [
       "sonarjs/no-inverted-boolean-check": "error",
       "sonarjs/unused-import": "error",
       "sonarjs/no-nested-assignment": "error",
+      "sonarjs/no-dead-store": "error",
 
       "@typescript-eslint/prefer-optional-chain": "error",
       "@typescript-eslint/no-empty-function": ["error", { allow: ["arrowFunctions"] }],

@@ -310,7 +310,7 @@ export class StickerRig {
 
   /** Around the body: an armed guard, stars for a stun and pips for a promoted summon. */
   private drawOver(body: Body | null, stunned: boolean, time: number, calm: boolean): void {
-    const { over, radius, unit } = this;
+    const { over, unit } = this;
     over.clear();
     if (!body || this.fallenFor !== null) return;
     const top = -this.size * 0.78 * unit;

@@ -7,12 +7,12 @@ The single source of truth for Sonar-clean code in TambonFight. Write code that 
 `npm run lint` runs ESLint over the repo with [eslint.config.mjs](../eslint.config.mjs) (native ESM, flat config). CI runs it right after `npm ci`, before `typecheck`, so it needs no `.next/types`.
 
 - **Four lean devDeps:** `eslint`, `eslint-plugin-sonarjs`, `typescript-eslint`, `eslint-plugin-unicorn`. No Prettier and no style rules: formatting churn stays out of diffs.
-- **18 targeted rules**, each mirroring a SonarCloud finding this repo has hit:
+- **19 targeted rules**, each mirroring a SonarCloud finding this repo has hit:
 
 | Group | Rules |
 | :--- | :--- |
 | Core ESLint (2) | `no-sequences`, `max-params` (7) |
-| SonarJS (7) | `cognitive-complexity` (15), `no-nested-conditional`, `prefer-read-only-props`, `no-nested-template-literals`, `no-inverted-boolean-check`, `unused-import`, `no-nested-assignment` |
+| SonarJS (8) | `cognitive-complexity` (15), `no-nested-conditional`, `prefer-read-only-props`, `no-nested-template-literals`, `no-inverted-boolean-check`, `unused-import`, `no-nested-assignment`, `no-dead-store` |
 | typescript-eslint (5) | `prefer-optional-chain`, `no-empty-function` (arrow functions allowed), `no-base-to-string`, `prefer-readonly`, `no-confusing-non-null-assertion` |
 | Unicorn (4) | `prefer-array-find` (`checkFromLast`), `prefer-math-min-max`, `prefer-modern-math-apis`, `prefer-string-raw` |
 
