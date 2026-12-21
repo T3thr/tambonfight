@@ -10,6 +10,7 @@ Deterministic NvN physics auto-battler. The specs in `docs/` are the single sour
 - Abilities, statuses, tags, summons, rulesets, roster data: [docs/04](docs/04-gas-battle-system-spec.md)
 - Maps, visuals, intro, studio: [docs/05](docs/05-maps-and-ux-studio-spec.md)
 - Fighter names, art or any player-facing text: [docs/01](docs/01-vision-and-roster.md)
+- Writing any code, a lint or Sonar finding, or a `// NOSONAR`: [docs/coding-standards.md](docs/coding-standards.md)
 
 `docs/prompts/` is an archive, not instructions.
 
@@ -24,9 +25,10 @@ Deterministic NvN physics auto-battler. The specs in `docs/` are the single sour
 
 ## Verify
 
-Run all five before calling work done. CI runs the same ones:
+Run all six before calling work done. CI runs the same ones:
 
 ```bash
+npm run lint
 npm run typecheck
 npm test
 npm run validate:maps

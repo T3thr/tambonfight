@@ -36,6 +36,7 @@
 ## Governance & Versioning
 
 - [AGENTS.md](../AGENTS.md) — Working rules for coding agents
+- [coding-standards.md](./coding-standards.md) — Lint gate, SonarCloud-only rules, `// NOSONAR` policy
 - [CHANGELOG.md](../CHANGELOG.md) — What changed in each release
 - `ENGINE_VERSION` in [constants.ts](../src/core/sim/constants.ts) — Simulation version, separate from the repo's release tags. It changes only when old seeds play out differently.
 
