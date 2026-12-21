@@ -3,7 +3,7 @@ import unicorn from "eslint-plugin-unicorn";
 import tseslint from "typescript-eslint";
 
 export default [
-  { ignores: [".next/**", "out/**", "node_modules/**", "next-env.d.ts", "public/**"] },
+  { ignores: [".next/**", "out/**", "node_modules/**", "next-env.d.ts", "public/**", "playwright-report/**", "test-results/**"] },
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
