@@ -115,3 +115,58 @@ describe("state checksums", () => {
     expect(bad.checksums[1]).not.toEqual(good.checksums[1]);
   });
 });
+
+describe("matches without checksums", () => {
+  it.each([
+    ["plain bodies", setup],
+    ["casters", setupCasters],
+  ] as const)("play %s exactly as with them, leaving state.checksums empty", (_, play) => {
+    const { config, content } = play("3v3", "unhashed", "chaos_tiktok");
+    const drive = (checksums: boolean) => {
+      const state = createMatch(config, content, { checksums });
+      const events = [...state.events];
+      while (!state.result) {
+        stepMatch(state, { checksums });
+        events.push(...state.events);
+      }
+      return { state, events };
+    };
+    const [hashed, unhashed] = [drive(true), drive(false)];
+    expect(unhashed.state.result).toEqual(hashed.state.result);
+    expect(unhashed.events).toEqual(hashed.events);
+    expect(hashed.state.checksums.length).toBeGreaterThan(1);
+    expect(unhashed.state.checksums).toEqual([]);
+  });
+});
+
+describe("checksum", () => {
+  // Pinned against the Object.entries(...).flat() version, so a faster walk cannot change a hash.
+  it("hashes nested plain data as it always has", () => {
+    const bare: Record<string, unknown> = Object.create(null);
+    bare.tag = "zone.water";
+    bare.list = [1, [2, "สาม"]];
+    const nested = {
+      name: "ตำบลไฟต์",
+      tags: ["zone.water", "ลาน"],
+      stats: { maxHp: 120, ratios: [0.5, -0.25] },
+      flag: true,
+      gone: undefined,
+      none: null,
+    };
+    expect([nested, bare, {}, [], "ตำบล"].map((value) => checksum(value).toString(16))).toEqual([
+      "a7a0369d",
+      "729ec6fa",
+      "9be17165",
+      "9be17165",
+      "9a6bf204",
+    ]);
+    expect(checksum(-0)).toBe(checksum(0));
+  });
+
+  it("refuses what it cannot hash faithfully", () => {
+    expect(() => checksum(new Map([[1, 2]]))).toThrow(TypeError);
+    expect(() => checksum({ held: new Set([1]) })).toThrow(TypeError);
+    expect(() => checksum([Number.NaN])).toThrow(RangeError);
+    expect(() => checksum({ speed: Infinity })).toThrow(RangeError);
+  });
+});

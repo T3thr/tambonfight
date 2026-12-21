@@ -44,7 +44,7 @@ The repo has exactly three. Adding a fourth needs the same proof:
 | :--- | :--- | :--- |
 | [vec2.ts:15](../src/core/math/vec2.ts) | S7769 | `Math.hypot` rounding is engine-dependent; `Math.sqrt` is correctly rounded by IEEE-754 |
 | [random.ts:14](../src/core/math/random.ts) | S7758 | xmur3 is defined over UTF-16 code units, so `charCodeAt` is the spec |
-| [checksum.ts:29](../src/core/math/checksum.ts) | S7758 | The hash consumes UTF-16 units as two bytes; a code point would not fit |
+| [checksum.ts:27](../src/core/math/checksum.ts) | S7758 | The hash consumes UTF-16 units as two bytes; a code point would not fit |
 
 One config override does the same job at scale: `src/core/**` turns off `unicorn/prefer-modern-math-apis`, because core bans `Math.hypot` and `Math.pow` ([03-physics-and-math-spec.md §1](./03-physics-and-math-spec.md), enforced by [purity.test.ts](../tests/purity.test.ts)).
 

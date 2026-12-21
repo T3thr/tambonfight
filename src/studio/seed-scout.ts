@@ -1,7 +1,7 @@
 import { matchOf } from "../components/arena/match-setup";
 import type { MatchConfig } from "../core/schema/match";
 import { TICKS_PER_SECOND } from "../core/sim/constants";
-import { createMatch, stepMatch, type MatchContent } from "../core/sim/match";
+import { createMatch, stepMatch, type MatchContent, type MatchOptions } from "../core/sim/match";
 import type { MatchState, SimulationEvent } from "../core/sim/types";
 import { breathe, SLICE_MS } from "./breathe";
 
@@ -105,9 +105,12 @@ function watchShares(state: MatchState, teams: readonly TeamWatch[], lead: LeadW
   }
 }
 
+const NO_CHECKSUMS: MatchOptions = { checksums: false };
+
 /** Play a match to its end and say what there was to see in it. The same config and content always give the same answer. */
 export function analyzeMatch(config: MatchConfig, content: MatchContent): MatchAnalysis {
-  const state = createMatch(config, content);
+  // Nothing here reads state.checksums, so skip hashing the whole state every few ticks.
+  const state = createMatch(config, content, NO_CHECKSUMS);
   // A body takes its entity id from its place in the config, so whatever comes after the picks is a summon.
   const isFighter = (entityId: number) => entityId <= config.fighters.length;
   const teams: TeamWatch[] = state.teams.map(({ teamId }) => ({ teamId, deficit: 0, lowest: 1 }));
@@ -115,7 +118,7 @@ export function analyzeMatch(config: MatchConfig, content: MatchContent): MatchA
   const lead: LeadWatch = { leader: null, changes: 0 };
 
   while (!state.result) {
-    stepMatch(state);
+    stepMatch(state, NO_CHECKSUMS);
     tally(state.events, seen, isFighter);
     watchShares(state, teams, lead);
   }

@@ -42,7 +42,23 @@ export interface MatchContent extends Partial<Registry> {
 
 /* ─── Setup ────────────────────────────────────────────────── */
 
-export function createMatch(
+/** How a caller drives a match. Not part of the state: replays and challenge links never see it. */
+export interface MatchOptions {
+  /**
+   * Record a state checksum at the opening bell, every `CHECKSUM_INTERVAL_TICKS` and at the end. Default true.
+   * With false, `state.checksums` stays `[]`; result and events are unchanged. For callers that never read them.
+   */
+  readonly checksums?: boolean;
+}
+
+/** Set up a match. Pass `{ checksums: false }` to skip the opening checksum, leaving `state.checksums` as `[]`. */
+export function createMatch(config: MatchConfig, content: MatchContent, { checksums = true }: MatchOptions = {}): MatchState {
+  const state = setupMatch(config, content);
+  if (checksums) recordChecksum(state);
+  return state;
+}
+
+function setupMatch(
   config: MatchConfig,
   { ruleset, map, roster, abilities = [], statuses = [], synergies = [], zoneEffects = [] }: MatchContent,
 ): MatchState {
@@ -119,14 +135,16 @@ export function createMatch(
     body.heading = launch ? normalize(launch.x, launch.y, inward) : rotate(inward, cosStep(lean), sinStep(lean));
     body.velocity = { x: body.heading.x * entry.stats.cruiseSpeed, y: body.heading.y * entry.stats.cruiseSpeed };
   }
-  recordChecksum(state);
   return state;
 }
 
 /* ─── Tick ─────────────────────────────────────────────────── */
 
-/** Advance one tick. `state.events` then holds what happened in it: nothing, once the match is over. */
-export function stepMatch(state: MatchState): void {
+/**
+ * Advance one tick. `state.events` then holds what happened in it: nothing, once the match is over.
+ * Pass `{ checksums: false }` to skip this tick's checksum; `state.checksums` then gains nothing.
+ */
+export function stepMatch(state: MatchState, { checksums = true }: MatchOptions = {}): void {
   state.events = [];
   if (state.result) return;
   state.tick += 1;
@@ -164,7 +182,7 @@ export function stepMatch(state: MatchState): void {
 
   // 8 and 9
   resolveTick(state);
-  if (state.tick % CHECKSUM_INTERVAL_TICKS === 0 || state.result) recordChecksum(state);
+  if (checksums && (state.tick % CHECKSUM_INTERVAL_TICKS === 0 || state.result)) recordChecksum(state);
 }
 
 function tickTimers(state: MatchState, body: Body): void {
