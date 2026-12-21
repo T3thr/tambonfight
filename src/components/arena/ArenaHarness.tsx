@@ -108,6 +108,8 @@ export function ArenaHarness() {
               {SLOTS.slice(0, mode.fighters).map((slot) => (
                 <select
                   key={slot}
+                  id={`fighter-slot-${slot + 1}`}
+                  name={`fighter-slot-${slot + 1}`}
                   aria-label={`ตัวละครช่อง ${slot + 1}`}
                   value={setup.picks[slot]!}
                   onChange={(event) => pick(slot, event.target.value)}

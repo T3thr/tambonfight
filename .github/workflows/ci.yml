@@ -36,14 +36,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
+      # Key the browser cache on the Playwright version npm resolved, not on the whole lockfile.
+      - id: pw
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - id: playwright-cache
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          key: ${{ runner.os }}-playwright-${{ steps.pw.outputs.version }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: ./node_modules/.bin/playwright install --with-deps chromium firefox webkit
       # The cache holds the browsers only. Their OS libraries still need installing.
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium firefox webkit
+        run: ./node_modules/.bin/playwright install-deps chromium firefox webkit
       - run: npm run test:determinism:browsers
+      # The app suite serves the static export, so it needs a fresh build.
+      - run: npm run build
+      - run: npm run test:e2e

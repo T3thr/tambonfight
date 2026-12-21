@@ -18,6 +18,8 @@ The single source of truth for Sonar-clean code in TambonFight. Write code that 
 
 The bar is 0 errors and 0 warnings. Fix the code; leave the rule set as it is unless a new SonarCloud finding earns a rule.
 
+**Workflow hygiene (`githubactions:S6505`, `S8543`):** never call `npx` in `.github/workflows/*.yml`. After `npm ci --ignore-scripts`, invoke the locked binary as `./node_modules/.bin/<bin>`, so nothing is fetched or run from the registry. Key a browser cache on the resolved package version (`node -p "require('./node_modules/<pkg>/package.json').version"`), not on `package-lock.json`.
+
 ## SonarCloud-Only Rules
 
 These two are enforced by SonarCloud and the tests until `eslint-plugin-react` and `eslint-plugin-jsx-a11y` support ESLint 10. The lint gate does not see them, so check every JSX change by hand.

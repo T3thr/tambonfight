@@ -1,8 +1,11 @@
+import { loadMap } from "../../src/core/map/loader";
+import { validateMap } from "../../src/core/map/validator";
 import type { Vec2 } from "../../src/core/math/vec2";
-import type { MapDefinition } from "../../src/core/schema/map";
+import type { MapDefinition, Shape } from "../../src/core/schema/map";
 import type { MatchConfig } from "../../src/core/schema/match";
 import { createMatch, stepMatch, type MatchContent } from "../../src/core/sim/match";
 import type { MatchResult, MatchState } from "../../src/core/sim/types";
+import { box } from "./scene";
 
 // Free of vitest, so the browser determinism suite (e2e/) can bundle it.
 
@@ -10,6 +13,45 @@ export type Signs = readonly [number, number];
 export const SIGNS: Record<MapDefinition["symmetry"], Signs> = { mirror_x: [-1, 1], mirror_y: [1, -1], point: [-1, -1] };
 
 export const flip = ([sx, sy]: Signs, { x, y }: Vec2): Vec2 => ({ x: x * sx + 0, y: y * sy + 0 });
+
+/** A map with every solid shape, slanted ones included, and its images under `symmetry`. Throws if it is invalid. */
+export function fairMap(symmetry: MapDefinition["symmetry"]): MapDefinition {
+  const signs = SIGNS[symmetry];
+  const image = (shape: Shape): Shape => {
+    if (shape.kind !== "capsule") return { ...shape, ...flip(signs, shape) };
+    const [a, b] = [flip(signs, { x: shape.x1, y: shape.y1 }), flip(signs, { x: shape.x2, y: shape.y2 })];
+    return { ...shape, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+  };
+  const pair = (id: string, shape: Shape) => [
+    { id: `${id}_a`, shape },
+    { id: `${id}_b`, shape: image(shape) },
+  ];
+  const capsule: Shape = { kind: "capsule", x1: 2, y1: 2, x2: 2.8, y2: 3, radius: 0.25 };
+  const crate: Shape = { kind: "circle", x: 0.4, y: 6.5, radius: 0.35 };
+  const spawns = [
+    { x: 6.5, y: 4 },
+    { x: 3.5, y: 6.5 },
+    { x: 8, y: 7.5 },
+    { x: 5, y: 8.2 },
+  ];
+  const map = loadMap({
+    id: "fair",
+    nameTh: "ลานสมมาตร",
+    symmetry,
+    arena: { width: 19, height: 19 },
+    spawns: spawns.flatMap((spawn) => [spawn, flip(signs, spawn)]),
+    obstacles: [...pair("beam", capsule), ...pair("block", box(5.8, 0, 0.4, 0.9, 0.2))].map((item) => ({
+      ...item,
+      blocksLos: true,
+    })),
+    zones: pair("pond", box(4, 4, 2, 2)).map((item) => ({ ...item, tag: "zone.water" })),
+    destructibles: pair("crate", crate).map((item) => ({ ...item, hp: 8, restitution: 0.5 })),
+    hazards: [],
+  });
+  const issues = validateMap(map);
+  if (issues.length > 0) throw new Error(`fair ${symmetry} map: ${issues.join("; ")}`);
+  return map;
+}
 
 /** Plain code-unit order, the default of `sort`, as a comparator. */
 const byCodeUnit = (a: string, b: string) => {

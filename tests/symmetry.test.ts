@@ -1,52 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { loadMap } from "../src/core/map/loader";
-import { validateMap } from "../src/core/map/validator";
-import type { MapDefinition, Shape } from "../src/core/schema/map";
 import { applyKnockback } from "../src/core/sim/impact";
 import { startDash } from "../src/core/sim/movement";
 import { launchProjectile } from "../src/core/sim/projectiles";
 import type { MatchState } from "../src/core/sim/types";
 import { abilities, setupCasters, statuses } from "./fixtures/gas";
-import { expectMirrored, flip, SIGNS, type Seen, type Signs } from "./fixtures/mirror";
-import { box, setup, type Mode } from "./fixtures/scene";
-
-type Symmetry = MapDefinition["symmetry"];
-/** A map with every solid shape, slanted ones included, and its images under the given symmetry. */
-function fairMap(symmetry: Symmetry): MapDefinition {
-  const signs = SIGNS[symmetry];
-  const image = (shape: Shape): Shape => {
-    if (shape.kind !== "capsule") return { ...shape, ...flip(signs, shape) };
-    const [a, b] = [flip(signs, { x: shape.x1, y: shape.y1 }), flip(signs, { x: shape.x2, y: shape.y2 })];
-    return { ...shape, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-  };
-  const pair = (id: string, shape: Shape) => [
-    { id: `${id}_a`, shape },
-    { id: `${id}_b`, shape: image(shape) },
-  ];
-  const capsule: Shape = { kind: "capsule", x1: 2, y1: 2, x2: 2.8, y2: 3, radius: 0.25 };
-  const crate: Shape = { kind: "circle", x: 0.4, y: 6.5, radius: 0.35 };
-  const map = loadMap({
-    id: "fair",
-    nameTh: "ลานสมมาตร",
-    symmetry,
-    arena: { width: 19, height: 19 },
-    spawns: [
-      { x: 6.5, y: 4 },
-      { x: 3.5, y: 6.5 },
-      { x: 8, y: 7.5 },
-      { x: 5, y: 8.2 },
-    ].flatMap((spawn) => [spawn, flip(signs, spawn)]),
-    obstacles: [...pair("beam", capsule), ...pair("block", box(5.8, 0, 0.4, 0.9, 0.2))].map((item) => ({
-      ...item,
-      blocksLos: true,
-    })),
-    zones: pair("pond", box(4, 4, 2, 2)).map((item) => ({ ...item, tag: "zone.water" })),
-    destructibles: pair("crate", crate).map((item) => ({ ...item, hp: 8, restitution: 0.5 })),
-    hazards: [],
-  });
-  expect(validateMap(map)).toEqual([]);
-  return map;
-}
+import { expectMirrored, fairMap, flip, type Seen, type Signs } from "./fixtures/mirror";
+import { setup, type Mode } from "./fixtures/scene";
 
 /** Drive the kernel's shove, dash and projectile directly, for fighters without abilities. */
 function act(state: MatchState, signs: Signs): void {

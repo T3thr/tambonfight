@@ -13,7 +13,7 @@
 | **Audio & A/V Sync** | Web Audio API driven by `SimulationEvent[]` + **monotonic media clock** timestamps during offline export | Keeps Thai SFX, wheel ticks, and `"โป้ง!"` impacts locked to exact video frame indices |
 | **Simulation Core** | **Pure deterministic TypeScript** (zero DOM/Canvas/Pixi/React imports) | Headless runnable in Node (Vitest/CLI balance), browser UI, and **Web Workers** (SeedScout & batch balance) — Rust/WASM deferred until profiling proves bottleneck |
 | **Fonts** | `@fontsource/kanit` + bold Thai display pairing + UI sans with `tabular-nums` | Self-hosted, guaranteed loaded before first frame of Mediabunny export |
-| **Testing** | Vitest 4 + Playwright + Automated Map/Schema/Contrast Validators | Locks determinism, mirror symmetry, map clearance, token contrast, and e2e export |
+| **Testing** | Vitest 4 + Playwright + Automated Map/Schema/Contrast Validators | Locks determinism, mirror symmetry, map clearance and token contrast; Playwright replays the golden seeds in three engines and drives the static export (`out/`) end to end |
 
 ### Pinned Majors & Install Workaround
 Two packages are deliberately held below the registry's `latest` (checked Dec 2026). See [package.json](../package.json).
@@ -26,10 +26,10 @@ Two packages are deliberately held below the registry's `latest` (checked Dec 20
 - **`overrides.vitest` must always equal `devDependencies.vitest`.** Change both in the same edit.
 - **Why the override exists:** npm `10.9.8` crashes while resolving peers (`Cannot read properties of null (reading 'edgesOut')`). An optional devtools peer of Vite asks for `vitest@*`, which resolves to 5.x and conflicts with the pinned 4.x.
 
-### Bounded Caveat: Firefox (SpiderMonkey) Not Yet Verified
-- **Verified in M1:** 900 identical headless matches gave the same checksums and events in V8 (Node) and JavaScriptCore (Safari's engine, with and without JIT).
-- **Not verified:** SpiderMonkey. The kernel uses only operations the language specifies exactly (see [03 §1](./03-physics-and-math-spec.md#1-determinism-contract-cross-browser-seed-sync)), so a match is expected, but it has never been run.
-- **Action:** Add a SpiderMonkey run to CI by Phase 2, before Online Rooms rely on cross-browser checksums. The M1 comparison was a one-off and is not in `tests/`, so CI needs its own harness. Until then, do not claim Firefox seed sync.
+### Cross-Browser Evidence & Bounded Caveat
+- **Verified, seed sync:** `npm run test:determinism:browsers` ([e2e/determinism.spec.ts](../e2e/determinism.spec.ts)) replays the 6 golden digests of engine `1.2.0`, 18 mirror matches and 3 launch-content matches in each engine and compares them with Node. On `a7b8bb1`, GitHub Actions run `#50726860733` passed 9/9 with 0 retries on Chrome for Testing `161.0.8219.4` (V8), Firefox `162.0.1` (SpiderMonkey) and WebKit `27.2` (JSC). Firefox seed sync is now a verified claim.
+- **Verified, app flows:** `npm run test:e2e` ([e2e/app.spec.ts](../e2e/app.spec.ts)) serves `out/` with Node's `http` module ([e2e/static-server.ts](../e2e/static-server.ts)) and drives all four routes in Chromium, Firefox and WebKit. Every test fails on a console error, an uncaught exception or a hydration warning. CI runs it after `npm run build` in the `cross-browser` job.
+- **Not verified, clip export on real devices:** headless Playwright checks only the capability probe and the fallback UI (WebCodecs, `MediaRecorder`, unsupported). It never encodes a clip. Safari on macOS and iOS, Firefox on desktop and Android, and phones in general still need real-device QA of the exported MP4/WebM (A/V sync, duration header, playback in TikTok) before any claim that export works there.
 
 ## Export Pipeline Architecture (Mediabunny + WebCodecs)
 

@@ -4,7 +4,7 @@ import type { MatchContent } from "../../src/core/sim/match";
 import type { MatchState } from "../../src/core/sim/types";
 import { checkMirrored, type Seen, type Signs } from "./mirror-core";
 
-export { flip, SIGNS, type Seen, type Signs } from "./mirror-core";
+export { fairMap, flip, SIGNS, type Seen, type Signs } from "./mirror-core";
 
 /** Play a match and its mirror image side by side, comparing every tick and the winner. */
 export function expectMirrored(

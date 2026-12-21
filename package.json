@@ -18,7 +18,8 @@
     "balance": "tsx scripts/balance-runner.ts",
     "stickers": "tsx scripts/generate-placeholder-stickers.ts",
     "lint": "eslint .",
-    "test:determinism:browsers": "playwright test e2e/determinism.spec.ts"
+    "test:determinism:browsers": "playwright test e2e/determinism.spec.ts",
+    "test:e2e": "playwright test e2e/app.spec.ts"
   },
   "dependencies": {
     "@fontsource/kanit": "^5.3.1",
@@ -37,6 +38,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-sonarjs": "^4.2.3",
     "eslint-plugin-unicorn": "^81.0.2",

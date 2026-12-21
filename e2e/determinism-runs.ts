@@ -1,20 +1,16 @@
 // The matches the cross-browser suite plays. Pure ES and JSON imports only: esbuild bundles this for the
 // browser (determinism-browser.ts), and the spec imports it in Node for the reference values.
 import { byId } from "../src/core/gas/registry";
-import { loadMap } from "../src/core/map/loader";
-import { validateMap } from "../src/core/map/validator";
 import { checksum } from "../src/core/math/checksum";
-import type { MapDefinition, Shape } from "../src/core/schema/map";
 import type { MatchConfig } from "../src/core/schema/match";
 import { ENGINE_VERSION } from "../src/core/sim/constants";
 import { runMatch, type MatchContent } from "../src/core/sim/match";
 import { loadGameContent } from "../src/data/index";
 import { setupCasters } from "../tests/fixtures/gas";
-import { checkMirrored, flip, SIGNS } from "../tests/fixtures/mirror-core";
-import { box, setup, type Mode, type RulesetId } from "../tests/fixtures/scene";
+import { checkMirrored, fairMap } from "../tests/fixtures/mirror-core";
+import { setup, type Mode, type RulesetId } from "../tests/fixtures/scene";
 
 type Play = typeof setup | typeof setupCasters;
-type Symmetry = MapDefinition["symmetry"];
 
 /** The same six cases and seeds as tests/determinism.test.ts. */
 const GOLDEN: [string, Play, Mode, RulesetId][] = [
@@ -42,48 +38,6 @@ export function runGolden(): { engineVersion: string; runs: GoldenRun[] } {
     return { name, finals, digest: checksum(finals).toString(16) };
   });
   return { engineVersion: ENGINE_VERSION, runs };
-}
-
-/** A map with every solid shape, slanted ones included, and its images under `symmetry`. */
-function fairMap(symmetry: Symmetry): MapDefinition {
-  const signs = SIGNS[symmetry];
-  const image = (shape: Shape): Shape => {
-    if (shape.kind !== "capsule") return { ...shape, ...flip(signs, shape) };
-    const [a, b] = [flip(signs, { x: shape.x1, y: shape.y1 }), flip(signs, { x: shape.x2, y: shape.y2 })];
-    return { ...shape, x1: a.x, y1: a.y, x2: b.x, y2: b.y };
-  };
-  const pair = (id: string, shape: Shape) => [
-    { id: `${id}_a`, shape },
-    { id: `${id}_b`, shape: image(shape) },
-  ];
-  const capsule: Shape = { kind: "capsule", x1: 2, y1: 2, x2: 2.8, y2: 3, radius: 0.25 };
-  const spawns = [
-    { x: 6.5, y: 4 },
-    { x: 3.5, y: 6.5 },
-    { x: 8, y: 7.5 },
-    { x: 5, y: 8.2 },
-  ];
-  const map = loadMap({
-    id: "fair",
-    nameTh: "ลานสมมาตร",
-    symmetry,
-    arena: { width: 19, height: 19 },
-    spawns: spawns.flatMap((spawn) => [spawn, flip(signs, spawn)]),
-    obstacles: [...pair("beam", capsule), ...pair("block", box(5.8, 0, 0.4, 0.9, 0.2))].map((item) => ({
-      ...item,
-      blocksLos: true,
-    })),
-    zones: pair("pond", box(4, 4, 2, 2)).map((item) => ({ ...item, tag: "zone.water" })),
-    destructibles: pair("crate", { kind: "circle", x: 0.4, y: 6.5, radius: 0.35 }).map((item) => ({
-      ...item,
-      hp: 8,
-      restitution: 0.5,
-    })),
-    hazards: [],
-  });
-  const issues = validateMap(map);
-  if (issues.length > 0) throw new Error(`fair ${symmetry} map: ${issues.join("; ")}`);
-  return map;
 }
 
 export interface MirrorRun {

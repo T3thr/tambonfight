@@ -7,7 +7,7 @@ export const STAGE = { width: 1080, height: 1920 } as const;
 export const SAFE = { top: 130, bottom: 1540, left: 40, right: 1040, railX: 930, railY: STAGE.height * 0.44 } as const;
 
 /** Where the arena goes: under the fighter cards, above the caption area. */
-const ARENA_BOX = { x: 40, y: 422, size: 1000 } as const;
+const ARENA_BOX = { x: 40, y: 436, size: 1000 } as const;
 
 export interface WorldView {
   /** Stage pixels per world unit. */
