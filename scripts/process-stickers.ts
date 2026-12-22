@@ -8,7 +8,8 @@
  * Output goes to public/sprites/fighters/<id> unless `--out` says otherwise, so point it elsewhere for a dry run.
  */
 import { mkdir, readdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import sharp from "sharp";
@@ -34,6 +35,8 @@ const MIN_ALPHA = 40;
 const DESPILL_REACH = 2;
 /** Share of a sticker's height whose pixels count as its feet. */
 const FOOT_SHARE = 0.06;
+/** Where the command line may point: the working folder, the home folder (raw art in ~/Downloads) and the temp folder. */
+const PATH_ROOTS = [resolve(process.cwd()), resolve(homedir()), resolve(tmpdir())];
 const DEFAULT_SHEET_MAP = "idle,win,charge,hit,skill,ko";
 const USAGE =
   "Usage: tsx scripts/process-stickers.ts --fighter <id> (--in <rawDir> | --sheet <file>) [--out <outDir>] " +
@@ -151,7 +154,7 @@ export function parseCli(argv: readonly string[]): Options {
   return {
     fighter,
     source: pickSource(values.in, values.sheet),
-    out: values.out ?? join(import.meta.dirname, "../public/sprites/fighters", fighter),
+    out: containPath("--out", values.out ?? join(import.meta.dirname, "../public/sprites/fighters", fighter)),
     sheetMap: parseSheetMap(values["sheet-map"] ?? DEFAULT_SHEET_MAP),
     tolerance: values.tolerance === undefined ? undefined : parseNumber("--tolerance", values.tolerance, 0, 442),
     outline,
@@ -160,9 +163,20 @@ export function parseCli(argv: readonly string[]): Options {
   };
 }
 
+/** `raw` as an absolute path. Throws if it lies outside the roots. */
+function containPath(flag: string, raw: string): string {
+  if (raw.includes("\0")) throw new Error(`${flag} must not contain a NUL byte`);
+  const resolved = resolve(raw);
+  for (const root of PATH_ROOTS) {
+    if (resolved === root) return root;
+    if (resolved.startsWith(root + sep)) return resolved;
+  }
+  throw new Error(`${flag} must be inside the working, home or temp folder, got ${resolved}`);
+}
+
 function pickSource(dir: string | undefined, file: string | undefined): Source {
-  if (dir !== undefined && file === undefined) return { mode: "in", dir };
-  if (file !== undefined && dir === undefined) return { mode: "sheet", file };
+  if (dir !== undefined && file === undefined) return { mode: "in", dir: containPath("--in", dir) };
+  if (file !== undefined && dir === undefined) return { mode: "sheet", file: containPath("--sheet", file) };
   throw new Error(`Pass exactly one of --in <rawDir> or --sheet <file>.\n${USAGE}`);
 }
 

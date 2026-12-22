@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseCli, processStickers, STATES, type PoseReport, type Report, type State } from "../scripts/process-stickers";
@@ -240,6 +240,41 @@ describe("bad input", () => {
     expect(() => parseCli(["--fighter", FIGHTER, "--sheet", "s.jpg", "--sheet-map", "idle,win,charge"])).toThrow(/--sheet-map/);
     expect(() => parseCli(["--fighter", FIGHTER, "--in", root, "--sheet", "s.jpg"])).toThrow(/exactly one/);
     expect(() => parseCli(["--fighter", FIGHTER, "--in", root, "--outline", "21"])).toThrow(/--outline/);
+  });
+
+  /** A command line whose path under test sits behind `flag`. `--out` still needs a source. */
+  const withPath = (flag: string, path: string) =>
+    parseCli(["--fighter", FIGHTER, ...(flag === "--out" ? ["--in", root] : []), flag, path]);
+
+  describe.each(["--in", "--sheet", "--out"])("%s path containment", (flag) => {
+    it("rejects a NUL byte", () => {
+      expect(() => withPath(flag, join(root, "art\0.png"))).toThrow(`${flag} must not contain a NUL byte`);
+    });
+
+    it.each([
+      ["an absolute path", "/etc/passwd"],
+      ["a traversal out of the home folder", `${homedir()}${"/..".repeat(20)}/etc/passwd`],
+      ["a sibling that shares the home folder's prefix", `${homedir()}-other/art`],
+    ])("rejects %s outside every root", (_name, path) => {
+      expect(() => withPath(flag, path)).toThrow(`${flag} must be inside`);
+      expect(() => withPath(flag, path)).toThrow(resolve(path));
+    });
+
+    it.each([
+      ["the temp folder", tmpdir()],
+      ["the working folder", process.cwd()],
+      ["the home folder", homedir()],
+    ])("accepts %s and paths under it", (_name, base) => {
+      for (const path of [base, join(base, "art", "raw")]) {
+        const { source, out } = withPath(flag, path);
+        const sourcePath = source.mode === "in" ? source.dir : source.file;
+        expect(flag === "--out" ? out : sourcePath).toBe(resolve(path));
+      }
+    });
+  });
+
+  it("keeps the default output in the fighter's own sprite folder", () => {
+    expect(parseCli(["--fighter", FIGHTER, "--in", root]).out).toBe(resolve("public/sprites/fighters", FIGHTER));
   });
 
   it("rejects a missing or ambiguous pose file", async () => {

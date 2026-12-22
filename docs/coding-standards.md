@@ -20,6 +20,8 @@ The bar is 0 errors and 0 warnings. Fix the code; leave the rule set as it is un
 
 **Workflow hygiene (`githubactions:S6505`, `S8543`):** never call `npx` in `.github/workflows/*.yml`. After `npm ci --ignore-scripts`, invoke the locked binary as `./node_modules/.bin/<bin>`, so nothing is fetched or run from the registry. Key a browser cache on the resolved package version (`node -p "require('./node_modules/<pkg>/package.json').version"`), not on `package-lock.json`.
 
+- **CLI path containment (`tssecurity:S8707`):** every file or directory path that a script in `scripts/` takes from `process.argv` must reject NUL bytes, be normalized with `path.resolve()`, and pass a containment check (`=== root || startsWith(root + sep)`) against explicit trusted roots, as in [data-directory.ts](../scripts/data-directory.ts), before any `fs` call. Never suppress it with `// NOSONAR`.
+
 ## SonarCloud-Only Rules
 
 These two are enforced by SonarCloud and the tests until `eslint-plugin-react` and `eslint-plugin-jsx-a11y` support ESLint 10. The lint gate does not see them, so check every JSX change by hand.
