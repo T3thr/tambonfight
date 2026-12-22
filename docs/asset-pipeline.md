@@ -12,6 +12,7 @@ public/sprites/fighters/<id>/<state>.png
 
 - `<id>` is the roster id in `src/data/roster/*.json`.
 - 8 fighters × 6 states = 48 files. A missing file is an error, not a fallback.
+- Expanding to 8 or 9 states (`walk`, `turn`) waits until the `temple_dog` Pilot has been judged live in `/arena`.
 
 | State | When the arena shows it | What the picture has to say |
 | :--- | :--- | :--- |
@@ -41,6 +42,18 @@ public/sprites/fighters/<id>/<state>.png
 - **No half-transparent areas** beyond the anti-aliased edge: they turn grey when the sticker flashes white.
 
 The renderer scales the whole canvas from the fighter's hitbox radius. A character that fills less of its canvas looks smaller in the arena.
+
+### Sticker Art Direction & Unslop Standard
+
+The direction is authentic **Thai Gag Comic (สาย A)**. Every pose holds these five rules:
+
+1. **Complexity budget and the `166px` squint test.** Shrunk to `166px`, the sticker still reads. At most 2–3 flat tones per material, at least `60%` clean flat planes, fur and scales suggested by a few strokes rather than rendered.
+2. **Thai gag shape language.** Bold, expressive, cheeky Thai street and folk comedy energy: pushed poses, rubbery faces, a joke in the situation. Steer away from the generic cute, Shiba or AI-doll look. Each fighter keeps a distinct silhouette when filled in black (§3).
+3. **Saturation cap.** Base colours at `S ≈ 45–75%`, at most 4–5 main colours, peak saturation saved for the hero prop.
+4. **Line-weight hierarchy `1:2.5`.** Thin, tinted interior lines inside one bold `#141418` outer contour.
+5. **Prompt hygiene.** Prompts name concrete Thai props (enamel bowl with a red flower, brass bell, checked waist cloth) and the pose. They carry no style-soup buzzwords, and no `grain`, `halftone`, `glow` or `drop shadow` inside the sprite: the renderer adds rim, pop and shadow.
+
+Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 
 ## 3. Launch Roster Brief
 
@@ -101,3 +114,10 @@ npm run stickers
 ```
 
 The script overwrites `public/sprites/fighters/`. Once the art pack has landed, delete the script and its folder so that nobody overwrites the real art.
+
+## 8. Process Raw Art
+
+[scripts/process-stickers.ts](../scripts/process-stickers.ts) turns six raw poses (`--in`) or one 3 × 2 concept sheet (`--sheet`) into contract stickers; its header lists the flags. Dry-run with `--out` outside `public/`, check the telemetry, then run §6.
+
+- Chroma screens (`#FF00FF`, `#00FF00`) also lose enclosed screen-coloured pockets and get despilled. Paper backgrounds lose only background reachable from the edge, so cream art inside the ink stays opaque, and so does any enclosed patch of paper.
+- `--min-island-ratio 0.01` drops a sheet's detached motion lines; they would otherwise swell into phantom rims.

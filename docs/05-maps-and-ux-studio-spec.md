@@ -70,6 +70,18 @@ Arena size follows the mode, in world units (width × height). In M1 tests, two 
 - **Surface Style:** Flat bold ink borders (`2–3px`), hard-offset arcade drop shadows (no blurry glows), selective halftone dot accents in cut-ins/VS banners.
 - **Typography:** Bold Thai Display font (`Kanit` 700/900) for headlines, VS Slam & cut-ins + crisp Thai UI sans; **`tabular-nums` mandatory** for HP, DMG, Timer, Stack, and Seed. Respect `prefers-reduced-motion` across all web UI.
 
+### Unslop Guardrails (Brand-Preserving Light Unslop)
+
+Unslop passes polish toward the brand above, never toward neutral grey SaaS. They keep `Kanit` 700/900, the 60-30-10 Thai Street Arcade palette, `2–3px` ink borders, hard-offset shadows and curb stripes.
+
+- **Quiet Chrome:** the `9:16` arena is the *One Bright Moment*. Menus, panels and Studio chrome stay calm around it.
+- **Spacing:** every gap, padding and size sits on the 4px grid.
+- **Numbers:** `tabular-nums` wherever a value changes live.
+- **Motion:** named property transitions only (`transition-colors`, `transition-transform`). Leave out `transition-all` and `hover:scale`; `animate-pulse` is reserved for a live state.
+- **Copy:** plain labels with no emoji soup and no `!` in UI chrome. `!` belongs to in-arena comic callouts.
+
+Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+
 ## 3. 90s Arcade Intro Hook (0.0–1.8s)
 Critical for TikTok scroll-stop retention:
 - **`0.0s – 1.2s` — Arcade Grid Roulette:** Rapid highlight cursor bounces across all 8 sticker portraits (previewing the full roster in the very first video frame!), decelerating with crisp rhythmic tick SFX into the selected fighters.
