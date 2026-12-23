@@ -100,7 +100,7 @@ export interface Report {
   readonly poses: readonly PoseReport[];
 }
 
-interface Box {
+export interface Box {
   left: number;
   top: number;
   right: number;
@@ -146,9 +146,7 @@ export function parseCli(argv: readonly string[]): Options {
       bg: { type: "string" },
     },
   });
-  const { fighter } = values;
-  if (!fighter) throw new Error(USAGE);
-  if (!loadGameContent().roster.some(({ id }) => id === fighter)) throw new Error(`Unknown fighter "${fighter}": no such id in src/data/roster.`);
+  const fighter = knownFighter(values.fighter, USAGE);
   const outline = parseNumber("--outline", values.outline ?? "8", 0, 20);
   if (!Number.isInteger(outline)) throw new Error(`--outline must be a whole number of pixels, got "${values.outline}"`);
   return {
@@ -163,8 +161,14 @@ export function parseCli(argv: readonly string[]): Options {
   };
 }
 
+export function knownFighter(fighter: string | undefined, usage: string): string {
+  if (!fighter) throw new Error(usage);
+  if (!loadGameContent().roster.some(({ id }) => id === fighter)) throw new Error(`Unknown fighter "${fighter}": no such id in src/data/roster.`);
+  return fighter;
+}
+
 /** `raw` as an absolute path. Throws if it lies outside the roots. */
-function containPath(flag: string, raw: string): string {
+export function containPath(flag: string, raw: string): string {
   if (raw.includes("\0")) throw new Error(`${flag} must not contain a NUL byte`);
   const resolved = resolve(raw);
   for (const root of PATH_ROOTS) {
@@ -180,7 +184,7 @@ function pickSource(dir: string | undefined, file: string | undefined): Source {
   throw new Error(`Pass exactly one of --in <rawDir> or --sheet <file>.\n${USAGE}`);
 }
 
-function parseNumber(flag: string, text: string, min: number, max: number): number {
+export function parseNumber(flag: string, text: string, min: number, max: number): number {
   const value = Number(text);
   if (text.trim() === "" || !Number.isFinite(value) || value < min || value > max) {
     throw new Error(`${flag} must be a number from ${min} to ${max}, got "${text}"`);
@@ -291,7 +295,8 @@ function floodFromBorder(width: number, height: number, open: (i: number) => boo
   return seen;
 }
 
-function nearRemoved(removed: Uint8Array, width: number, i: number): boolean {
+/** Whether anything `removed` lies within DESPILL_REACH. */
+export function nearRemoved(removed: Uint8Array, width: number, i: number): boolean {
   const height = removed.length / width;
   const x = i % width;
   const y = (i - x) / width;
@@ -303,15 +308,15 @@ function nearRemoved(removed: Uint8Array, width: number, i: number): boolean {
   return false;
 }
 
-/** Pulls the screen colour's bleed out of the art's rim: the screen's strong channels drop to its weak ones. */
-function despill(image: Raster, removed: Uint8Array, bg: Rgb): void {
+/** Pulls the screen colour's bleed out of the pixels `stained` picks: the screen's strong channels drop to its weak ones. */
+export function despill({ data }: Raster, bg: Rgb, stained: (i: number) => boolean): void {
   const strong = [0, 1, 2].filter((c) => bg[c]! >= 128);
   const weak = [0, 1, 2].filter((c) => bg[c]! < 128);
-  for (let i = 0; i < removed.length; i++) {
-    if (removed[i] || !nearRemoved(removed, image.width, i)) continue;
-    const spill = Math.min(...strong.map((c) => image.data[i * 4 + c]!)) - Math.max(...weak.map((c) => image.data[i * 4 + c]!));
+  for (let i = 0; i < data.length / 4; i++) {
+    if (!stained(i)) continue;
+    const spill = Math.min(...strong.map((c) => data[i * 4 + c]!)) - Math.max(...weak.map((c) => data[i * 4 + c]!));
     if (spill <= 0) continue;
-    for (const c of strong) image.data[i * 4 + c] = image.data[i * 4 + c]! - spill;
+    for (const c of strong) data[i * 4 + c] = data[i * 4 + c]! - spill;
   }
 }
 
@@ -334,7 +339,7 @@ export function keyBackground(image: Raster, bg: Rgb, tolerance: number): { mask
       const turn = Math.abs(h - screen.h);
       if (s >= 0.7 && Math.min(turn, 360 - turn) <= 12) removed[i] = 1;
     }
-    despill(image, removed, bg);
+    despill(image, bg, (i) => !removed[i] && nearRemoved(removed, width, i));
   }
   const mask = new Uint8Array(removed.length);
   for (let i = 0; i < mask.length; i++) mask[i] = removed[i] || data[i * 4 + 3]! < MIN_ALPHA ? 0 : 1;
@@ -371,21 +376,27 @@ function labelComponent({ mask, label, queue, width }: Grid, start: number, id: 
   return tail;
 }
 
-/** Drops every island smaller than `ratio` of the largest one: specks, stray dots, detached motion lines. */
-export function despeckle(mask: Uint8Array, width: number, ratio: number): { mask: Uint8Array; dropped: number } {
+/** Every 8-connected island: its number at each of its pixels (-1 off the art), and its area. */
+export function islands(mask: Uint8Array, width: number): { label: Int32Array; areas: number[] } {
   const grid: Grid = { mask, label: new Int32Array(mask.length).fill(-1), queue: new Int32Array(mask.length), width };
   const areas: number[] = [];
   for (let start = 0; start < mask.length; start++) {
     if (mask[start] && grid.label[start] === -1) areas.push(labelComponent(grid, start, areas.length));
   }
+  return { label: grid.label, areas };
+}
+
+/** Drops every island smaller than `ratio` of the largest one: specks, stray dots, detached motion lines. */
+export function despeckle(mask: Uint8Array, width: number, ratio: number): { mask: Uint8Array; dropped: number } {
+  const { label, areas } = islands(mask, width);
   const main = areas.reduce((most, area) => Math.max(most, area), 0);
   const keep = areas.map((area) => area >= ratio * main);
   const cleaned = new Uint8Array(mask.length);
-  for (let i = 0; i < mask.length; i++) cleaned[i] = keep[grid.label[i]!] ? 1 : 0;
+  for (let i = 0; i < mask.length; i++) cleaned[i] = keep[label[i]!] ? 1 : 0;
   return { mask: cleaned, dropped: keep.filter((kept) => !kept).length };
 }
 
-function bounds(mask: Uint8Array, width: number, state: State): Box {
+export function bounds(mask: Uint8Array, width: number, name: string): Box {
   const box = { left: width, top: mask.length, right: -1, bottom: -1 };
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
@@ -396,7 +407,7 @@ function bounds(mask: Uint8Array, width: number, state: State): Box {
     box.top = Math.min(box.top, y);
     box.bottom = Math.max(box.bottom, y);
   }
-  if (box.right < 0) throw new Error(`${state}: no art left after keying out the background. Check --bg and --tolerance.`);
+  if (box.right < 0) throw new Error(`${name}: no art left after keying out the background. Check --bg and --tolerance.`);
   return box;
 }
 
@@ -478,7 +489,7 @@ function sliceSheet(sheet: Raster, { columns, row }: Gutters): Raster[] {
   return cells;
 }
 
-async function decode(file: string): Promise<Raster> {
+export async function decode(file: string): Promise<Raster> {
   const { data, info } = await sharp(file).toColourspace("srgb").ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   return { data, width: info.width, height: info.height, x: 0, y: 0 };
 }
@@ -541,7 +552,7 @@ function frame(poses: readonly Pose[], outline: number) {
 // ---------- Rendering ----------
 
 /** The art inside its box, with every kept pixel fully opaque and everything else fully clear. */
-function cropArt({ box, raster, mask }: Pose): { data: Buffer; width: number; height: number } {
+export function cropArt({ box, raster, mask }: Pick<Pose, "box" | "raster" | "mask">): { data: Buffer; width: number; height: number } {
   const [width, height] = [box.right - box.left + 1, box.bottom - box.top + 1];
   const data = Buffer.alloc(width * height * 4);
   for (let y = 0; y < height; y++) {
@@ -680,13 +691,16 @@ export function formatReport(report: Report): string {
   return lines.join("\n");
 }
 
-async function main(): Promise<void> {
+/** Prints what `run` has to say, or its error and exit code 1. */
+export async function printReport(run: () => Promise<string>): Promise<void> {
   try {
-    console.log(formatReport(await processStickers(parseCli(process.argv.slice(2)))));
+    console.log(await run());
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  await printReport(async () => formatReport(await processStickers(parseCli(process.argv.slice(2)))));
+}

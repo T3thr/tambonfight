@@ -1,10 +1,13 @@
-import { Container, Graphics, Sprite } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import { hasTag } from "../core/gas/tags";
 import type { Vec2 } from "../core/math/vec2";
 import type { AbilityDef } from "../core/schema/gas";
 import type { Body, MatchState, SimulationEvent } from "../core/sim/types";
+import { StickerView, type FighterView } from "./fighter-view";
+import { CALM } from "./puppet-pose";
+import { PuppetView } from "./puppet-view";
 import { dashes, ellipsePoints } from "./shapes";
-import { nextMoment, PIVOT, stickerState, type Moment, type StickerState } from "./sticker-pose";
+import { nextMoment, rigBehavior, stickerState, type Moment, type StickerState } from "./sticker-pose";
 import type { StickerSet } from "./stickers";
 import { COLORS } from "./theme";
 
@@ -25,6 +28,9 @@ const FEET = 0.72;
 const LIE_SECONDS = 1.5;
 const FADE_SECONDS = 0.4;
 const FLASH_SECONDS = 0.13;
+
+/** Slower than this share of its cruise speed, a fighter is not walking. */
+const WALK_SHARE = 0.12;
 
 /** Stage pixels per world unit on a duel map. On a squad map everything is smaller, and stickers make up half of it. */
 const DUEL_UNIT = 1000 / 12;
@@ -50,7 +56,7 @@ function artTint(kind: Kind): string {
 }
 
 /**
- * One fighter or summon: a still picture that squashes, leans, hops and flips. It reads its body after every
+ * One fighter or summon: a sticker or a puppet that squashes, leans, hops and flips. It reads its body after every
  * tick and never writes to it.
  */
 export class StickerRig {
@@ -66,9 +72,7 @@ export class StickerRig {
   private readonly under = new Graphics();
   private readonly over = new Graphics();
   private readonly sticker = new Container();
-  private readonly rim = new Sprite();
-  private readonly art = new Sprite();
-  private readonly flash = new Sprite();
+  private readonly picture: FighterView;
   private readonly kind: Kind;
   private readonly radius: number;
   private readonly size: number;
@@ -77,10 +81,10 @@ export class StickerRig {
   private to: Vec2;
   private heading: Vec2;
   private speed = 0;
-  private shown: StickerState | null = null;
   private moment: Moment | null = null;
   private facing: number;
   private facingTo: 1 | -1;
+  private turnedAt: number | null = null;
   private lean = 0;
   private stride = 0;
   private squash = 0;
@@ -94,7 +98,7 @@ export class StickerRig {
 
   constructor(
     body: Body,
-    private readonly stickers: StickerSet,
+    stickers: StickerSet,
     private readonly color: string,
     private readonly unit: number,
     ownerTags: readonly string[] | null,
@@ -113,34 +117,26 @@ export class StickerRig {
     this.facingTo = body.heading.x < 0 ? -1 : 1;
     this.facing = this.facingTo;
 
-    for (const part of [this.rim, this.art, this.flash]) part.anchor.set(PIVOT.x, PIVOT.y);
-    this.art.tint = artTint(this.kind);
-    this.art.alpha = this.kind === "decoy" ? 0.6 : 1;
-    this.rim.alpha = this.kind === "decoy" ? 0.45 : 1;
-    this.flash.alpha = 0;
-    this.sticker.addChild(this.rim, this.art, this.flash);
+    const decoy = this.kind === "decoy";
+    const paint = { edge: color, tint: artTint(this.kind), opacity: decoy ? 0.6 : 1, edgeOpacity: decoy ? 0.45 : 1 };
+    const pixels = this.size * unit;
+    this.picture = stickers.puppet ? new PuppetView(stickers.puppet, pixels, paint) : new StickerView(stickers, pixels, paint);
+    this.sticker.addChild(this.picture.view);
     this.view.addChild(this.under, this.sticker, this.over);
-    this.show("idle");
-  }
-
-  private show(state: StickerState): void {
-    if (state === this.shown) return;
-    this.shown = state;
-    const { art, rim } = this.stickers[state];
-    this.art.texture = art;
-    this.rim.texture = rim;
-    this.flash.texture = rim;
-    const pixels = this.size * this.unit;
-    for (const part of [this.rim, this.art, this.flash]) part.setSize(pixels);
   }
 
   /* ─── After a tick ───────────────────────────────────────── */
 
-  observe(body: Body): void {
+  observe(body: Body, tick: number): void {
     this.from = this.to;
     this.to = body.position;
     this.heading = body.heading;
     this.speed = Math.hypot(body.velocity.x, body.velocity.y);
+    // A dead zone, or a fighter going straight up would flicker from side to side.
+    const facing = this.heading.x < 0 ? -1 : 1;
+    if (Math.abs(this.heading.x) <= 0.22 || facing === this.facingTo) return;
+    this.facingTo = facing;
+    this.turnedAt = tick;
   }
 
   /** An event in which this one has the leading part. */
@@ -148,6 +144,7 @@ export class StickerRig {
     this.moment = nextMoment(this.moment, event, abilities);
     switch (event.type) {
       case "WALL_BOUNCE":
+        this.turnedAt = event.tick;
         this.kick(Math.min(3.2, event.speed * 0.5));
         break;
       case "WALL_SLAM":
@@ -199,7 +196,7 @@ export class StickerRig {
   /** Returns false once there is nothing left to draw. */
   draw({ alpha, calm, seconds, state, time }: Frame, body: Body | null): boolean {
     const { radius, unit } = this;
-    const still = calm ? 0.35 : 1;
+    const still = calm ? CALM : 1;
     if (this.fallenFor !== null) {
       this.fallenFor += seconds;
       if (!this.stays && this.fallenFor > LIE_SECONDS + FADE_SECONDS) return false;
@@ -220,20 +217,19 @@ export class StickerRig {
       won: this.won,
       fallen: this.fallenFor !== null,
     });
-    this.show(pose);
+    const moving = body?.immobileTicks === 0 ? Math.min(1.6, this.speed / Math.max(0.1, body.stats.cruiseSpeed)) : 0;
 
-    this.animate(seconds, time, still, pose, body);
+    this.animate(seconds, time, still, pose, moving);
+    const behavior = rigBehavior(pose, { tick: state.tick, turnedAt: this.turnedAt, walking: moving > WALK_SHARE });
+    this.picture.pose({ state: pose, behavior, stride: this.stride, time, seconds, calm });
+    this.fadeFlash(seconds);
     this.drawUnder(windup ? 1 - windup.ticksLeft / Math.max(1, this.telegraph!.ticks) : null, time, calm);
     this.drawOver(body, stunned, time, calm);
     return true;
   }
 
-  private animate(seconds: number, time: number, still: number, pose: StickerState, body: Body | null): void {
+  private animate(seconds: number, time: number, still: number, pose: StickerState, moving: number): void {
     const { sticker, unit } = this;
-    const moving = body?.immobileTicks === 0 ? Math.min(1.6, this.speed / Math.max(0.1, body.stats.cruiseSpeed)) : 0;
-
-    // A dead zone, or a fighter going straight up would flicker from side to side.
-    if (Math.abs(this.heading.x) > 0.22) this.facingTo = this.heading.x < 0 ? -1 : 1;
     this.facing += (this.facingTo - this.facing) * Math.min(1, seconds * 22);
 
     this.springSquash(seconds);
@@ -257,7 +253,6 @@ export class StickerRig {
     sticker.y = -(hop + toss) * unit;
     sticker.rotation = this.lean + tremble;
     sticker.scale.set(this.facing * grown * (1 + (squash + landing) * 0.8), grown * (1 - squash - landing));
-    this.fadeFlash(seconds);
   }
 
   /** Stiff and a little underdamped, stepped finely so that a slow frame cannot blow it up. */
@@ -272,12 +267,11 @@ export class StickerRig {
   /** The hit flash dies down, and a knocked-out sticker fades once it has lain long enough. */
   private fadeFlash(seconds: number): void {
     this.flashLeft = Math.max(0, this.flashLeft - seconds);
-    const lit = this.flashLeft / FLASH_SECONDS;
-    this.flash.alpha = lit * 0.9;
-    this.rim.tint = lit > 0 ? COLORS.white : this.color;
-    this.rim.setSize(this.size * this.unit * (1 + lit * 0.09));
+    this.picture.flash(this.flashLeft / FLASH_SECONDS);
     const fading = this.fallenFor === null || this.stays ? 0 : (this.fallenFor - LIE_SECONDS) / FADE_SECONDS;
-    this.view.alpha = 1 - Math.min(1, Math.max(0, fading));
+    const opacity = 1 - Math.min(1, Math.max(0, fading));
+    this.under.alpha = opacity;
+    this.picture.fade(opacity);
   }
 
   /** On the ground: the shadow, and how far a telegraph has got. */

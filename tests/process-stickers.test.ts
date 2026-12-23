@@ -1,46 +1,15 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { parseCli, processStickers, STATES, type PoseReport, type Report, type State } from "../scripts/process-stickers";
+import { describePathContainment } from "./fixtures/path-containment";
+import { canvas, CREAM, encode, fill, FUR, INK, inked, MAGENTA, PINK, WHITE, type Rect } from "./fixtures/raw-art";
 
 /** Synthetic art in a temp folder. Nothing here reads or writes public/sprites. */
 const FIGHTER = "temple_dog";
 const SIZE = 512;
-const INK = [20, 20, 24, 255];
-const MAGENTA = [255, 0, 255, 255];
-const CREAM = [244, 240, 229, 255];
-const WHITE = [255, 255, 255, 255];
-const PINK = [244, 160, 200, 255];
-const FUR = [224, 150, 70, 255];
-
-type Rect = readonly [x: number, y: number, w: number, h: number];
-
-interface Canvas {
-  readonly data: Buffer;
-  readonly width: number;
-  readonly height: number;
-}
-
-function canvas(width: number, height: number, colour: readonly number[]): Canvas {
-  const data = Buffer.alloc(width * height * 4);
-  for (let i = 0; i < width * height; i++) data.set(colour, i * 4);
-  return { data, width, height };
-}
-
-function fill({ data, width }: Canvas, [x, y, w, h]: Rect, colour: readonly number[]): void {
-  for (let row = y; row < y + h; row++) for (let col = x; col < x + w; col++) data.set(colour, (row * width + col) * 4);
-}
-
-/** A patch of `colour` inside a closed 6px ink border. Returns the patch's centre. */
-function inked(image: Canvas, [x, y, w, h]: Rect, colour: readonly number[]): [number, number] {
-  fill(image, [x, y, w, h], INK);
-  fill(image, [x + 6, y + 6, w - 12, h - 12], colour);
-  return [x + w / 2, y + h / 2];
-}
-
-const encode = (image: Canvas) => sharp(image.data, { raw: { width: image.width, height: image.height, channels: 4 } });
 
 /** Reads a written sticker and checks every rule of tests/stickers.test.ts, plus that alpha is only ever 0 or 255. */
 async function expectContract(file: string, state: State): Promise<Buffer> {
@@ -242,36 +211,13 @@ describe("bad input", () => {
     expect(() => parseCli(["--fighter", FIGHTER, "--in", root, "--outline", "21"])).toThrow(/--outline/);
   });
 
-  /** A command line whose path under test sits behind `flag`. `--out` still needs a source. */
-  const withPath = (flag: string, path: string) =>
-    parseCli(["--fighter", FIGHTER, ...(flag === "--out" ? ["--in", root] : []), flag, path]);
-
-  describe.each(["--in", "--sheet", "--out"])("%s path containment", (flag) => {
-    it("rejects a NUL byte", () => {
-      expect(() => withPath(flag, join(root, "art\0.png"))).toThrow(`${flag} must not contain a NUL byte`);
-    });
-
-    it.each([
-      ["an absolute path", "/etc/passwd"],
-      ["a traversal out of the home folder", `${homedir()}${"/..".repeat(20)}/etc/passwd`],
-      ["a sibling that shares the home folder's prefix", `${homedir()}-other/art`],
-    ])("rejects %s outside every root", (_name, path) => {
-      expect(() => withPath(flag, path)).toThrow(`${flag} must be inside`);
-      expect(() => withPath(flag, path)).toThrow(resolve(path));
-    });
-
-    it.each([
-      ["the temp folder", tmpdir()],
-      ["the working folder", process.cwd()],
-      ["the home folder", homedir()],
-    ])("accepts %s and paths under it", (_name, base) => {
-      for (const path of [base, join(base, "art", "raw")]) {
-        const { source, out } = withPath(flag, path);
-        const sourcePath = source.mode === "in" ? source.dir : source.file;
-        expect(flag === "--out" ? out : sourcePath).toBe(resolve(path));
-      }
-    });
-  });
+  /** The path that ends up behind `flag`. `--out` still needs a source. */
+  const pathOf = (flag: string) => (path: string) => {
+    const { out, source } = parseCli(["--fighter", FIGHTER, ...(flag === "--out" ? ["--in", root] : []), flag, path]);
+    if (flag === "--out") return out;
+    return source.mode === "in" ? source.dir : source.file;
+  };
+  for (const flag of ["--in", "--sheet", "--out"]) describePathContainment(flag, pathOf(flag));
 
   it("keeps the default output in the fighter's own sprite folder", () => {
     expect(parseCli(["--fighter", FIGHTER, "--in", root]).out).toBe(resolve("public/sprites/fighters", FIGHTER));

@@ -77,7 +77,7 @@ export class ArenaScene {
   observe(state: MatchState): void {
     for (const body of state.bodies) {
       if (!this.rigs.has(body.entityId)) this.enter(body, state);
-      this.rigs.get(body.entityId)!.observe(body);
+      this.rigs.get(body.entityId)!.observe(body, state.tick);
     }
     for (const event of state.events) this.react(event, state);
     this.map.observe(state);

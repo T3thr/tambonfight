@@ -12,7 +12,7 @@ public/sprites/fighters/<id>/<state>.png
 
 - `<id>` is the roster id in `src/data/roster/*.json`.
 - 8 fighters × 6 states = 48 files. A missing file is an error, not a fallback.
-- Expanding to 8 or 9 states (`walk`, `turn`) waits until the `temple_dog` Pilot has been judged live in `/arena`.
+- A sticker set stays at these six states. `walk` and `turn` exist only on a fighter with a puppet rig (§9).
 
 | State | When the arena shows it | What the picture has to say |
 | :--- | :--- | :--- |
@@ -51,7 +51,7 @@ The direction is authentic **Thai Gag Comic (สาย A)**. Every pose holds th
 2. **Thai gag shape language.** Bold, expressive, cheeky Thai street and folk comedy energy: pushed poses, rubbery faces, a joke in the situation. Steer away from the generic cute, Shiba or AI-doll look. Each fighter keeps a distinct silhouette when filled in black (§3).
 3. **Saturation cap.** Base colours at `S ≈ 45–75%`, at most 4–5 main colours, peak saturation saved for the hero prop.
 4. **Line-weight hierarchy `1:2.5`.** Thin, tinted interior lines inside one bold `#141418` outer contour.
-5. **Prompt hygiene.** Prompts name concrete Thai props (enamel bowl with a red flower, brass bell, checked waist cloth) and the pose. They carry no style-soup buzzwords, and no `grain`, `halftone`, `glow` or `drop shadow` inside the sprite: the renderer adds rim, pop and shadow.
+5. **Prompt hygiene.** Prompts name concrete Thai props (enamel bowl with a red flower, red cloth chin strap, checked waist cloth) and the pose. They carry no style-soup buzzwords, and no `grain`, `halftone`, `glow` or `drop shadow` inside the sprite: the renderer adds rim, pop and shadow.
 
 Adapted from unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
 
@@ -61,7 +61,7 @@ Each needs its own silhouette. Filled in black, all eight must still be told apa
 
 | ID | Silhouette | Props |
 | :--- | :--- | :--- |
-| `temple_dog` | Four legs, curled tail, one ear up and one down | Enamel bowl as a helmet, red collar with a bell |
+| `temple_dog` | Four legs, curled tail, one ear up and one down | Stray: bare neck, no collar or bell. U-notched enamel bowl as a helmet, red-and-green folk flower decal, red cloth chin strap tied under the chin |
 | `bandit_cat` | Slim and upright, tall ears, long S-shaped tail | Bandit mask, checked scarf, stolen mackerel |
 | `ufo_master` | Wide saucer, pear-shaped alien head | Gold stage jacket, oversized wooden mallet |
 | `bouncy_hippo` | Low loaf of a body, huge snout | Pink plastic water dipper on its head |
@@ -121,3 +121,37 @@ The script overwrites `public/sprites/fighters/`. Once the art pack has landed, 
 
 - Chroma screens (`#FF00FF`, `#00FF00`) also lose enclosed screen-coloured pockets and get despilled. Paper backgrounds lose only background reachable from the edge, so cream art inside the ink stays opaque, and so does any enclosed patch of paper.
 - `--min-island-ratio 0.01` drops a sheet's detached motion lines; they would otherwise swell into phantom rims.
+
+## 9. Hybrid Paper-Puppet Rig (Optional)
+
+A fighter may also have a puppet: loose parts on joints that replace its sticker in the live arena and in exported clips. Its six stickers stay required, because the DOM and every Canvas 2D surface draw those. A fighter without a puppet needs nothing here.
+
+| What | Where |
+| :--- | :--- |
+| Rig: parts, joints, draw order, motion | `src/data/puppets/<id>.json`, listed in [index.ts](../src/data/puppets/index.ts), whose schema explains every field |
+| Parts | `public/sprites/puppets/<id>/<part>.png`, trimmed, alpha only 0 or 255, exactly the parts the rig names |
+
+**Behaviors.** The first one that applies is shown:
+
+| `RigBehavior` | When |
+| :--- | :--- |
+| `ko`, `win`, `skill`, `hit`, `charge` | As in §1. A stun shows `hit` and ranks above `charge` |
+| `turn` | For 10 ticks after a wall bounce or a change of facing |
+| `walk` | Moving under its own power |
+| `idle` | None of the above |
+
+**Adding a puppet:**
+
+1. Draw the parts on a chroma screen, facing right, apart from each other. Round off each limb where it meets the body, so that it can turn without opening a gap. Draw every head expression at the same size.
+2. Cut each sheet with [process-puppet.ts](../scripts/process-puppet.ts), naming the parts in reading order. The heads of the Pilot:
+
+   ```bash
+   npx tsx scripts/process-puppet.ts --fighter temple_dog --sheet ~/Downloads/tambonfight-raw/temple_dog/parts_heads.jpeg --parts head_idle,head_bark,head_hit,head_ko
+   ```
+
+3. Write the rig in the canvas pixels of §2: feet on `y = 440`, and as tall as the fighter's `idle` sticker, so that it keeps its size between the intro and the fight.
+4. Run `npm run validate:data` and `npx vitest run tests/stickers.test.ts tests/render.test.ts`, then compare the resting pose with the fighter's hero art in `/arena`.
+
+- **The renderer draws the ink contour and the team edge** around the whole puppet, so parts carry only their own thin line.
+- **`front`** draws a region of a part again on top of what covers it: ears through the notches of a helmet, or fur over the top of a leg to hide its joint.
+- **Motion** is `base + swing · sin(…)` on the `time` or the `stride` clock. Put a gait on `stride`, so that the feet keep pace with the fighter.

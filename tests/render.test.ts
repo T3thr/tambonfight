@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Texture } from "pixi.js";
+import { Assets, Container, Texture } from "pixi.js";
 import { describe, expect, it, vi } from "vitest";
 import type { MatchConfig } from "../src/core/schema/match";
 import { createMatch, runMatch, stepMatch, type MatchContent } from "../src/core/sim/match";
 import { ENGINE_VERSION, TICKS_PER_SECOND } from "../src/core/sim/constants";
 import type { SimulationEvent } from "../src/core/sim/types";
 import { loadGameContent } from "../src/data/index";
+import { puppetOf, RIG_BEHAVIORS, type RigBehavior } from "../src/data/puppets/index";
 import { ArenaScene } from "../src/render/arena-scene";
 import { Callouts } from "../src/render/callouts";
 import { hazardPhase } from "../src/render/hazard-view";
@@ -15,8 +16,14 @@ import { lineupOf } from "../src/render/lineup";
 import { mountPixi, type PixiApp } from "../src/render/pixi-app";
 import { hitstop, Playback } from "../src/render/playback";
 import { Shake } from "../src/render/shake";
-import { nextMoment, STICKER_STATES, stickerState } from "../src/render/sticker-pose";
+import type { Pose } from "../src/render/fighter-view";
+import { placeJoints, puppetPose } from "../src/render/puppet-pose";
+import { PuppetView } from "../src/render/puppet-view";
+import { loadPuppet } from "../src/render/puppets";
+import { nextMoment, rigBehavior, STICKER_STATES, stickerState } from "../src/render/sticker-pose";
+import { StickerRig } from "../src/render/sticker-rig";
 import type { StickerSet } from "../src/render/stickers";
+import { blankPuppet } from "./fixtures/puppet";
 
 const game = loadGameContent();
 
@@ -32,16 +39,15 @@ function launch(mapId: string, rulesetId: string, size: number, seed: string, ro
 }
 
 function freeze<T>(value: T): T {
-  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    Object.values(value).forEach(freeze);
-  }
+  if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  Object.values(value).forEach(freeze);
   return value;
 }
 
 const white: Texture = Texture.WHITE;
-const blank = Object.fromEntries(STICKER_STATES.map((state) => [state, { art: white, rim: white }])) as StickerSet;
-const stickers = new Map(game.roster.map(({ id }) => [id, blank]));
+const blank = Object.fromEntries(STICKER_STATES.map((state) => [state, { art: white, rim: white }])) as Omit<StickerSet, "puppet">;
+const stickers = new Map(game.roster.map(({ id }) => [id, { ...blank, puppet: blankPuppet(id) } as StickerSet]));
 
 describe("the arena scene", () => {
   it.each([
@@ -264,6 +270,184 @@ describe("sticker states", () => {
     expect(nextMoment(move, damage(15), abilities)).toBe(move);
     expect(nextMoment(move, damage(40), abilities)).toEqual({ state: "hit", tick: 40 });
     expect(nextMoment(null, cast(10, "hippo_tantrum"), abilities)).toBeNull();
+  });
+});
+
+describe("a paper puppet", () => {
+  const rigged = game.roster.filter(({ id }) => puppetOf(id));
+  const [{ id: riggedId }] = rigged as [(typeof rigged)[number]];
+  const rig = puppetOf(riggedId)!;
+  const paint = { edge: "#E03A32", tint: "#FFFFFF", opacity: 1, edgeOpacity: 1 };
+  const pose = (behavior: RigBehavior, more: Partial<Pose> = {}): Pose => ({ state: "idle", behavior, stride: 0, time: 0, seconds: 1 / 60, calm: false, ...more });
+  /** Where every sprite of the view is. */
+  const layout = (view: PuppetView) => {
+    const spots: number[][] = [];
+    const walk = (container: Container) => {
+      if (container.children.length === 0) spots.push([container.x, container.y, container.rotation]);
+      container.children.forEach(walk);
+    };
+    walk(view.view);
+    return spots;
+  };
+
+  it("does what the sticker state says, and otherwise turns, walks or stands", () => {
+    const gait = { tick: 100, turnedAt: null, walking: false };
+    for (const state of STICKER_STATES) {
+      expect(rigBehavior(state, { ...gait, turnedAt: 99, walking: true })).toBe(state === "idle" ? "turn" : state);
+    }
+    expect(rigBehavior("idle", gait)).toBe("idle");
+    expect(rigBehavior("idle", { ...gait, walking: true })).toBe("walk");
+    expect(rigBehavior("idle", { ...gait, turnedAt: 91, walking: true })).toBe("turn");
+    expect(rigBehavior("idle", { ...gait, turnedAt: 90, walking: true })).toBe("walk");
+  });
+
+  it("takes the same pose for the same arguments, a different one for every behavior, and swings less when calm", () => {
+    const clocks = { stride: 3.3, time: 7.1 };
+    const poses = RIG_BEHAVIORS.map((behavior) => JSON.stringify(puppetPose(rig, behavior, clocks, false)));
+    expect(poses).toEqual(RIG_BEHAVIORS.map((behavior) => JSON.stringify(puppetPose(rig, behavior, clocks, false))));
+    expect(new Set(poses).size).toBe(RIG_BEHAVIORS.length);
+    const reach = (calm: boolean) => {
+      const turns = Array.from({ length: 40 }, (_, i) => puppetPose(rig, "walk", { stride: i / 40, time: 0 }, calm).map(({ turn }) => turn));
+      return rig.joints.map((_, joint) => Math.max(...turns.map((row) => row[joint]!)) - Math.min(...turns.map((row) => row[joint]!)));
+    };
+    const [full, calm] = [reach(false), reach(true)];
+    for (const [i, value] of full.entries()) expect(calm[i]).toBeCloseTo(value * 0.35, 9);
+  });
+
+  it("moves all four legs in its stride, and only with the stride", () => {
+    const legs = rig.joints.flatMap(({ id }, i) => (id.startsWith("leg_") ? [i] : []));
+    expect(legs).toHaveLength(4);
+    const at = (stride: number, time: number) => legs.map((i) => puppetPose(rig, "walk", { stride, time }, false)[i]!.turn);
+    expect(at(0.4, 1)).toEqual(at(0.4, 9));
+    for (const [i, turn] of at(0, 0).entries()) expect(Math.abs(turn - at(0.5, 0)[i]!)).toBeGreaterThan(20);
+  });
+
+  it("rests with every joint where the rig puts it, and carries children along with a turned parent", () => {
+    const still = rig.joints.map(() => ({ turn: 0, x: 0, y: 0 }));
+    const placed = placeJoints(rig, still);
+    for (const { at, id } of rig.joints) expect(placed.get(id)).toEqual({ x: at[0], y: at[1], rotation: 0 });
+    // A quarter turn clockwise of the root takes what is on its right to below it.
+    const turned = placeJoints(rig, still.map((joint, i) => (i === 0 ? { ...joint, turn: 90 } : joint)));
+    const [root] = rig.joints;
+    for (const { at, id } of rig.joints) {
+      expect(turned.get(id)!.x).toBeCloseTo(root!.at[0] - (at[1] - root!.at[1]), 9);
+      expect(turned.get(id)!.y).toBeCloseTo(root!.at[1] + (at[0] - root!.at[0]), 9);
+      expect(turned.get(id)!.rotation).toBeCloseTo(Math.PI / 2, 9);
+    }
+  });
+
+  it("glides from one behavior into the next and ends up exactly in its pose", () => {
+    for (const behavior of RIG_BEHAVIORS) {
+      const view = new PuppetView(blankPuppet(riggedId)!, 200, paint);
+      view.pose(pose("idle"));
+      const before = layout(view);
+      // No time has gone by yet, so nothing may have jumped.
+      view.pose(pose(behavior, { seconds: 0 }));
+      for (const [i, spot] of layout(view).entries()) for (const [k, value] of spot.entries()) expect(value).toBeCloseTo(before[i]![k]!, 9);
+      for (let i = 0; i < 120; i++) view.pose(pose(behavior));
+      const settled = layout(view);
+      const other = new PuppetView(blankPuppet(riggedId)!, 200, paint);
+      for (let i = 0; i < 400; i++) other.pose(pose(behavior));
+      for (const [i, spot] of layout(other).entries()) for (const [k, value] of spot.entries()) expect(value).toBeCloseTo(settled[i]![k]!, 4);
+      view.view.destroy({ children: true });
+    }
+  });
+
+  it("flashes white over the art, pops its edge, and fades as one picture", () => {
+    const view = new PuppetView(blankPuppet(riggedId)!, 200, paint);
+    const [edges, contours, parts] = view.view.children[0]!.children as [Container, Container, Container];
+    expect(edges.children).toHaveLength(contours.children.length);
+    expect([edges.tint, contours.tint]).toEqual([0xe03a32, 0x141418]);
+    view.flash(1);
+    expect(edges.tint).toBe(0xffffff);
+    expect(edges.scale.x).toBeCloseTo(1.09, 9);
+    // Every part is followed by its own white shape.
+    expect(parts.children.map(({ alpha }) => alpha)).toEqual(parts.children.map((_, i) => (i % 2 === 0 ? 1 : 0.9)));
+    view.flash(0);
+    expect(edges.tint).toBe(0xe03a32);
+    expect(view.view.isCachedAsTexture).toBe(false);
+    view.fade(0.5);
+    expect([view.view.isCachedAsTexture, view.view.alpha]).toEqual([true, 0.5]);
+  });
+
+  it("turns for 10 ticks after a wall bounce or a change of side, but not in the middle of a move", () => {
+    const { config, content } = launch("zoo_lagoon_duel", "standard_balanced", 2, "turn");
+    const state = createMatch(config, content);
+    const body = structuredClone(state.bodies[0]!);
+    body.heading = { x: 1, y: 0 };
+    body.velocity = { x: body.stats.cruiseSpeed, y: 0 };
+    const seen = vi.spyOn(PuppetView.prototype, "pose");
+    const watch = (events: (tick: number) => SimulationEvent[], headingAt: (tick: number) => number) => {
+      const actor = new StickerRig(structuredClone(body), stickers.get(riggedId)!, "#E03A32", 80, null);
+      seen.mockClear();
+      for (let tick = 1; tick <= 60; tick++) {
+        actor.observe({ ...body, heading: { x: headingAt(tick), y: 0 } }, tick);
+        for (const event of events(tick)) actor.react(event, game.abilities);
+        actor.draw({ state: { ...state, tick }, alpha: 1, seconds: 1 / 60, time: tick / 60, calm: false }, body);
+      }
+      return seen.mock.calls.map(([{ behavior }]) => behavior);
+    };
+    const at = { x: 0, y: 0 };
+    const bounce = (tick: number): SimulationEvent => ({ type: "WALL_BOUNCE", tick, entityId: body.entityId, at, normal: at, speed: 4 });
+    const turnedTicks = (behaviors: RigBehavior[]) => behaviors.flatMap((behavior, i) => (behavior === "turn" ? [i + 1] : []));
+    const ten = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+    try {
+      expect(watch(() => [], () => 1)).toEqual(Array(60).fill("walk"));
+      expect(turnedTicks(watch((tick) => (tick === 20 ? [bounce(tick)] : []), () => 1))).toEqual(ten);
+      expect(turnedTicks(watch(() => [], (tick) => (tick < 20 ? 1 : -1)))).toEqual(ten);
+      // Inside the dead zone it keeps facing the way it did.
+      expect(turnedTicks(watch(() => [], (tick) => (tick < 20 ? 1 : -0.2)))).toEqual([]);
+      const cast = (tick: number): SimulationEvent => ({ type: "ABILITY_CAST", tick, entityId: body.entityId, abilityId: "short_shotgun", castId: 1, at, aim: { x: 1, y: 0 } });
+      const busy = watch((tick) => [...(tick === 15 ? [cast(tick)] : []), ...(tick === 20 ? [bounce(tick)] : [])], () => 1);
+      expect(turnedTicks(busy)).toEqual([]);
+      expect(busy.slice(14, 48)).toEqual(Array(34).fill("skill"));
+    } finally {
+      seen.mockRestore();
+    }
+  });
+
+  it("shows all eight behaviors in real matches", () => {
+    const seen = vi.spyOn(PuppetView.prototype, "pose");
+    try {
+      for (const [mapId, rulesetId, size] of [["soi_and_mainroad_duel", "chaos_tiktok", 4], ["zoo_lagoon_duel", "chaos_tiktok", 2], ["temple_fair_courtyard_duel", "standard_balanced", 4]] as const) {
+        const { config, content } = launch(mapId, rulesetId, size, "eight");
+        // A puppet's own fighter on every slot: it cannot help winning, and losing.
+        const mirror = { ...config, fighters: config.fighters.map((fighter) => ({ ...fighter, fighterId: riggedId })) };
+        const state = createMatch(mirror, content);
+        const scene = new ArenaScene(state, lineupOf(mirror, content.roster), stickers);
+        // As the arena does before the first tick, when nobody is moving yet.
+        scene.draw({ state, alpha: 1, seconds: 0, calm: false });
+        while (!state.result) {
+          stepMatch(state);
+          scene.observe(state);
+          scene.draw({ state, alpha: 1, seconds: 1 / 60, calm: false });
+        }
+        for (let i = 0; i < 30; i++) scene.draw({ state, alpha: 1, seconds: 1 / 60, calm: false });
+        scene.destroy();
+      }
+      const shown = new Set(seen.mock.calls.map(([{ behavior }]) => behavior));
+      expect(shown).toEqual(new Set(RIG_BEHAVIORS));
+    } finally {
+      seen.mockRestore();
+    }
+  });
+
+  it("asks the network for nothing when a fighter has no puppet", async () => {
+    const load = vi.spyOn(Assets, "load");
+    try {
+      const plain = game.roster.filter(({ id }) => !puppetOf(id));
+      expect(plain).toHaveLength(game.roster.length - rigged.length);
+      for (const { id } of plain) expect(await loadPuppet(id)).toBeNull();
+      expect(load).not.toHaveBeenCalled();
+    } finally {
+      load.mockRestore();
+    }
+  });
+
+  it("reads no clock and no random numbers", () => {
+    for (const file of ["fighter-view", "puppet-pose", "puppet-view", "puppets", "silhouette", "sticker-pose", "sticker-rig"]) {
+      expect(readFileSync(`src/render/${file}.ts`, "utf8"), file).not.toMatch(/\bperformance\b|\bDate\b|Math\.random/);
+    }
   });
 });
 

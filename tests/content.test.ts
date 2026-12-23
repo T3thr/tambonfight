@@ -17,6 +17,9 @@ const ids = shared.roster.map(({ id }) => id);
 const DUEL_MAPS = ["soi_and_mainroad_duel", "temple_fair_courtyard_duel", "zoo_lagoon_duel"];
 const SQUAD_MAP = "soi_and_mainroad_squad";
 
+/** Folders list their files in no set order. */
+const sorted = (names: readonly string[]) => names.toSorted((a, b) => a.localeCompare(b));
+
 /** A match of launch fighters. Even slots are team 0 and odd slots team 1. */
 function match(lineup: string[], mapId: string, rulesetId: RulesetId = "standard_balanced", seed = "launch") {
   const fighters = lineup.map((fighterId, slot) => ({ fighterId, teamId: slot % 2, spawnSlot: slot }));
@@ -30,10 +33,10 @@ const script = (name: string, ...args: string[]) =>
 
 describe("the shipped content", () => {
   it("is everything in src/data, under the names of its files", () => {
-    const files = (folder: string) => readdirSync(`src/data/${folder}`).map((file) => file.replace(".json", "")).sort();
-    expect([...ids].sort()).toEqual(files("roster"));
-    expect(maps.map(({ id }) => id).sort()).toEqual(files("maps"));
-    expect(rulesets.map(({ id }) => id).sort()).toEqual(files("rulesets"));
+    const files = (folder: string) => sorted(readdirSync(`src/data/${folder}`).map((file) => file.replace(".json", "")));
+    expect(sorted(ids)).toEqual(files("roster"));
+    expect(sorted(maps.map(({ id }) => id))).toEqual(files("maps"));
+    expect(sorted(rulesets.map(({ id }) => id))).toEqual(files("rulesets"));
   });
 
   it("passes both validators", () => {
@@ -78,6 +81,10 @@ describe("npm run validate:data", () => {
     ["a status nobody defined", "abilities.json", ['"statusId": "rooted"', '"statusId": "glued"'], "unknown status glued"],
     ["a misspelt field", "roster/temple_dog.json", ['"mass"', '"weight"'], "roster/temple_dog.json: "],
     ["a file named after something else", "roster/temple_dog.json", ['"id": "temple_dog"', '"id": "soi_dog"'], "must be named soi_dog.json"],
+    ["a puppet nobody plays", "puppets/temple_dog.json", ['"id": "temple_dog"', '"id": "soi_dog"'], "puppets/soi_dog.json: no such fighter"],
+    ["a puppet hung on a joint it lacks", "puppets/temple_dog.json", ['"joint": "tail"', '"joint": "wing"'], "unknown joint wing"],
+    ["a puppet joint listed before its parent", "puppets/temple_dog.json", ['"parent": "head"', '"parent": "hat"'], "joint bowl needs its parent hat"],
+    ["a puppet part that is not there", "puppets/temple_dog.json", ['"face": "head_ko"', '"face": "head_asleep"'], "unknown part head_asleep"],
     ["a fifth animal", "roster/ufo_master.json", ["species.human", "species.animal"], "needs exactly 4 species.human, has 3"],
   ])("fails on %s", (_, file, [from, to], complaint) => {
     const { status, stdout } = runWith(file, (text) => text.replace(from!, to!));
@@ -170,7 +177,7 @@ describe("real matches", () => {
 
   it("had every ability cast and every status applied along the way", () => {
     const castable = shared.abilities.filter(({ trigger }) => trigger.kind !== "passive");
-    expect([...seen.ids].sort()).toEqual([...castable, ...shared.statuses].map(({ id }) => id).sort());
+    expect(sorted([...seen.ids])).toEqual(sorted([...castable, ...shared.statuses].map(({ id }) => id)));
     expect([...seen.events]).toEqual(expect.arrayContaining(["WALL_SLAM", "PROP_SHATTER", "HAZARD_STAGE", "BLINK", "DODGE"]));
   });
 

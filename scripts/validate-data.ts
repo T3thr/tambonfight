@@ -6,6 +6,7 @@ import { registryIssues } from "../src/core/gas/registry";
 import { abilitySchema, statusSchema, synergySchema, zoneEffectSchema } from "../src/core/schema/gas";
 import { rosterEntrySchema } from "../src/core/schema/roster";
 import { rulesetSchema } from "../src/core/schema/ruleset";
+import { puppetSchema } from "../src/data/puppets/index";
 import { dataDirectory } from "./data-directory";
 
 /** The locked launch roster: docs/01. */
@@ -19,7 +20,7 @@ const readJson = (path: string): unknown => JSON.parse(readFileSync(join(directo
 /** One entry per file of a folder. The file is named after the entry, so it can be found by id. */
 function folder(name: string): [string, unknown][] {
   const files = readdirSync(join(directory, name)).filter((file) => file.endsWith(".json"));
-  return files.sort().map((file) => [`${name}/${file}`, readJson(`${name}/${file}`)]);
+  return files.toSorted((a, b) => a.localeCompare(b)).map((file) => [`${name}/${file}`, readJson(`${name}/${file}`)]);
 }
 
 /** A file holding a list of entries. */
@@ -53,6 +54,7 @@ function check<T extends { id: string }>(name: string, schema: ZodType<T>, read:
 
 check("rulesets", rulesetSchema, () => folder("rulesets"));
 const roster = check("roster", rosterEntrySchema, () => folder("roster"));
+const puppets = check("puppets", puppetSchema, () => folder("puppets"));
 const registry = {
   abilities: check("abilities", abilitySchema, () => list("abilities.json")),
   statuses: check("statuses", statusSchema, () => list("statuses.json")),
@@ -66,6 +68,8 @@ for (const [species, wanted] of Object.entries(SPECIES_SPLIT)) {
   const count = roster.filter(({ tags }) => tags.includes(species)).length;
   if (count !== wanted) issues.push(`roster: needs exactly ${wanted} ${species}, has ${count}`);
 }
+
+for (const { id } of puppets) if (!roster.some((entry) => entry.id === id)) issues.push(`puppets/${id}.json: no such fighter in roster/`);
 
 for (const issue of issues) console.log(`     ${issue}`);
 console.log(issues.length > 0 ? `${issues.length} problems in ${directory}` : `All data in ${directory} is valid`);

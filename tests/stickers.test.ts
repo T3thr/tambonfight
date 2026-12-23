@@ -2,6 +2,7 @@ import { readdirSync } from "node:fs";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { loadGameContent } from "../src/data/index";
+import { puppetOf } from "../src/data/puppets/index";
 
 /** The contract in docs/asset-pipeline.md. Placeholders and the final art pack have to pass the same checks. */
 const ROOT = "public/sprites/fighters";
@@ -11,6 +12,9 @@ const MARGIN = 32;
 const GROUND = 440;
 
 const { roster } = loadGameContent();
+
+/** Folders list their files in no set order. */
+const sorted = (names: readonly string[]) => names.toSorted((a, b) => a.localeCompare(b));
 
 /** The box around every pixel with any alpha, and how many opaque outline pixels there are and how many of them are dark ink. */
 function scanSticker(pixels: Buffer) {
@@ -34,9 +38,18 @@ function scanSticker(pixels: Buffer) {
 }
 
 it("has a folder for every fighter, with the six states and nothing else", () => {
-  expect(readdirSync(ROOT).filter((name) => !name.startsWith(".")).sort()).toEqual(roster.map(({ id }) => id).sort());
+  expect(sorted(readdirSync(ROOT).filter((name) => !name.startsWith(".")))).toEqual(sorted(roster.map(({ id }) => id)));
   for (const { id } of roster) {
-    expect(readdirSync(`${ROOT}/${id}`).sort()).toEqual(STATES.map((state) => `${state}.png`).sort());
+    expect(sorted(readdirSync(`${ROOT}/${id}`))).toEqual(sorted(STATES.map((state) => `${state}.png`)));
+  }
+});
+
+it("has every part of every puppet, and no part that no puppet uses", () => {
+  const puppets = "public/sprites/puppets";
+  const rigs = roster.flatMap(({ id }) => puppetOf(id) ?? []);
+  expect(sorted(readdirSync(puppets).filter((name) => !name.startsWith(".")))).toEqual(sorted(rigs.map(({ id }) => id)));
+  for (const { id, parts } of rigs) {
+    expect(sorted(readdirSync(`${puppets}/${id}`))).toEqual(sorted(Object.keys(parts).map((part) => `${part}.png`)));
   }
 });
 

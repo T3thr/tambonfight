@@ -1,6 +1,6 @@
 # TambonFight (ตำบลไฟต์) — Specification Index
 
-> **Status:** **Phase 1 / M1–M4 Complete (`v1.0.0`)** · M1 (Deterministic Kernel, Map Validator) Done (`v0.1.0-m1`) · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3 (Arena, Stickers, HUD, Intro, Cut-ins, Sound) Done (`v0.3.0-m3`) · M4 (SeedScout, Challenge Links, MP4 Export, Storage, Studio & Replays UI) Done (`v1.0.0`) · Phase 2 In Progress: Task #1 SeedScout perf (`d44fe2b`) Done · Task #2A Cross-Browser determinism CI (`a7b8bb1`) Done · Task #2B Static-export E2E + CI hygiene (`8f22858`) Done · Task #3A Sticker processing pipeline + `temple_dog` Pilot Done · Next: AI Art Pack swap for the other 7 fighters, Online Rooms  
+> **Status:** **Phase 1 / M1–M4 Complete (`v1.0.0`)** · M1 (Deterministic Kernel, Map Validator) Done (`v0.1.0-m1`) · M2 (GAS Engine, Roster, Maps, Balance) Done (`v0.2.0-m2`) · M3 (Arena, Stickers, HUD, Intro, Cut-ins, Sound) Done (`v0.3.0-m3`) · M4 (SeedScout, Challenge Links, MP4 Export, Storage, Studio & Replays UI) Done (`v1.0.0`) · Phase 2 In Progress: Task #1 SeedScout perf (`d44fe2b`) Done · Task #2A Cross-Browser determinism CI (`a7b8bb1`) Done · Task #2B Static-export E2E + CI hygiene (`8f22858`) Done · Task #3A Sticker processing pipeline + `temple_dog` Pilot (`bad7877`, `5158f06`) Done · Task #3B-POC `temple_dog` Hybrid Paper-Puppet Rig Done · Next: AI Art Pack swap for the other 7 fighters, Online Rooms  
 > **Directory:** `tambonfight/`  
 > **Repository:** `https://github.com/T3thr/tambonfight`  
 > **Author:** `T3thr` (`t.theerapat33@gmail.com`) — sole author  
@@ -55,5 +55,6 @@
   - **Task #1 (`d44fe2b`):** checksum allocations removed from the kernel; SeedScout skips checksums.
   - **Task #2A (`a7b8bb1`):** `npm run test:determinism:browsers` plays the golden seeds bit for bit in V8, SpiderMonkey and JSC on CI ([02](./02-tech-stack-and-architecture.md#cross-browser-evidence--bounded-caveat)).
   - **Task #2B (`8f22858`):** `npm run test:e2e` drives the static export `out/` in all three engines; CI invokes `./node_modules/.bin/playwright` and keys its browser cache on the resolved Playwright version.
-  - **Task #3A:** `scripts/process-stickers.ts` turns raw AI art into contract stickers ([asset-pipeline.md](./asset-pipeline.md)), the art docs carry the Unslop rules, and `temple_dog` is the Pilot fighter.
+  - **Task #3A (`bad7877`, `5158f06`):** `scripts/process-stickers.ts` turns raw AI art into contract stickers ([asset-pipeline.md](./asset-pipeline.md)), the art docs carry the Unslop rules, and `temple_dog` is the Pilot fighter.
+  - **Task #3B-POC:** `temple_dog` fights as a data-driven 2D paper puppet with 8 live `RigBehavior` states, in the arena and in exported clips ([asset-pipeline.md §9](./asset-pipeline.md#9-hybrid-paper-puppet-rig-optional)). The other 7 fighters stay stickers.
   - **Open:** clip export on real devices (Safari macOS/iOS, Firefox desktop/Android, phones). Headless runs verify only the capability probe and the fallback UI.

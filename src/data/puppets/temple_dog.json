@@ -1,0 +1,203 @@
+{
+  "id": "temple_dog",
+  "parts": {
+    "body": {
+      "pivot": [215, 160],
+      "scale": 0.52,
+      "front": {
+        "outlines": [
+          [[8, 182], [9, 150], [22, 118], [60, 100], [124, 110], [130, 186]],
+          [[240, 168], [322, 168], [322, 216], [246, 216]]
+        ]
+      }
+    },
+    "tail": { "pivot": [128, 188], "scale": 0.43, "tilt": 8 },
+    "leg_front_far": { "pivot": [45, 42], "scale": 0.45 },
+    "leg_front_near": { "pivot": [49, 46], "scale": 0.46 },
+    "leg_back_far": { "pivot": [62, 58], "scale": 0.47 },
+    "leg_back_near": { "pivot": [62, 62], "scale": 0.52, "tilt": 11 },
+    "bowl_helmet": {
+      "pivot": [125, 110],
+      "scale": 0.5,
+      "tilt": 8,
+      "front": {
+        "outlines": [
+          [
+            [-4, -4], [261, -4], [261, 106], [244, 103], [238, 98], [220, 99], [180, 105], [140, 115], [100, 128], [91, 131],
+            [93, 140], [94, 150], [102, 172], [116, 196], [136, 218], [152, 227], [165, 226], [168, 238], [188, 258], [188, 272],
+            [170, 279], [152, 289], [126, 278], [136, 248], [136, 241], [112, 227], [92, 204], [80, 180], [76, 160], [66, 152],
+            [62, 142], [48, 148], [26, 159], [13, 171], [4, 186], [-4, 186]
+          ]
+        ]
+      }
+    },
+    "head_idle": {
+      "pivot": [85, 262],
+      "scale": 0.5,
+      "front": {
+        "inked": true,
+        "outlines": [
+          [[-6, -6], [26, -6], [106, 58], [103, 84], [86, 92], [74, 112], [62, 124], [48, 142], [32, 142], [14, 134], [-6, 120]],
+          [[161, 80], [161, 70], [205, 34], [290, 48], [290, 102], [246, 104], [240, 128], [229, 127], [210, 105], [192, 86], [180, 80]]
+        ]
+      }
+    },
+    "head_bark": {
+      "pivot": [108, 239],
+      "scale": 0.5,
+      "front": {
+        "inked": true,
+        "outlines": [
+          [[-6, -6], [30, -8], [104, 38], [116, 61], [98, 76], [88, 96], [71, 124], [46, 124], [28, 114], [6, 80]],
+          [[174, 51], [174, 44], [215, 6], [300, 12], [300, 54], [254, 54], [250, 90], [240, 85], [222, 67], [206, 56], [192, 51]]
+        ]
+      }
+    },
+    "head_hit": {
+      "pivot": [85, 262],
+      "scale": 0.5,
+      "front": {
+        "inked": true,
+        "outlines": [
+          [[-6, -6], [26, -6], [106, 58], [103, 84], [86, 92], [74, 112], [62, 124], [48, 142], [32, 142], [14, 134], [-6, 120]],
+          [[161, 80], [161, 70], [205, 34], [290, 48], [290, 102], [246, 104], [240, 128], [229, 127], [210, 105], [192, 86], [180, 80]]
+        ]
+      }
+    },
+    "head_ko": {
+      "pivot": [85, 262],
+      "scale": 0.5,
+      "front": {
+        "inked": true,
+        "outlines": [
+          [[-6, -6], [26, -6], [106, 58], [103, 84], [86, 92], [74, 112], [62, 124], [48, 142], [32, 142], [14, 134], [-6, 120]],
+          [[161, 80], [161, 70], [205, 34], [290, 48], [290, 102], [246, 104], [240, 128], [229, 127], [210, 105], [192, 86], [180, 80]]
+        ]
+      }
+    }
+  },
+  "joints": [
+    { "id": "body", "at": [263, 295] },
+    { "id": "tail", "parent": "body", "at": [170, 266] },
+    { "id": "leg_front_far", "parent": "body", "at": [330, 327] },
+    { "id": "leg_front_near", "parent": "body", "at": [300, 330] },
+    { "id": "leg_back_far", "parent": "body", "at": [216, 314] },
+    { "id": "leg_back_near", "parent": "body", "at": [181, 305] },
+    { "id": "head", "parent": "body", "at": [322, 264] },
+    { "id": "bowl", "parent": "head", "at": [349, 195] }
+  ],
+  "pieces": [
+    { "joint": "tail", "part": "tail" },
+    { "joint": "leg_back_far", "part": "leg_back_far" },
+    { "joint": "leg_front_far", "part": "leg_front_far" },
+    { "joint": "body", "part": "body" },
+    { "joint": "leg_back_near", "part": "leg_back_near" },
+    { "joint": "leg_front_near", "part": "leg_front_near" },
+    { "joint": "body", "part": "body", "front": true },
+    { "joint": "bowl", "part": "bowl_helmet" },
+    { "joint": "head" },
+    { "joint": "bowl", "part": "bowl_helmet", "front": true },
+    { "joint": "head", "front": true }
+  ],
+  "behaviors": {
+    "idle": {
+      "face": "head_idle",
+      "joints": {
+        "tail": { "turn": { "swing": 9, "rate": 1.1 } },
+        "head": { "turn": { "swing": 1.6, "rate": 0.55 }, "y": { "swing": 1.5, "rate": 0.55, "phase": 0.2 } },
+        "bowl": { "turn": { "swing": 1, "rate": 0.55, "phase": 0.6 } }
+      }
+    },
+    "walk": {
+      "face": "head_idle",
+      "joints": {
+        "body": { "turn": { "swing": 2.5, "rate": 1, "clock": "stride" } },
+        "tail": { "turn": { "base": 4, "swing": 13, "rate": 1, "phase": 0.3, "clock": "stride" } },
+        "leg_front_far": { "turn": { "swing": 27, "rate": 1, "phase": 0.75, "clock": "stride" } },
+        "leg_front_near": { "turn": { "swing": 27, "rate": 1, "phase": 0.25, "clock": "stride" } },
+        "leg_back_far": { "turn": { "swing": 25, "rate": 1, "phase": 0.3, "clock": "stride" } },
+        "leg_back_near": { "turn": { "swing": 25, "rate": 1, "phase": 0.8, "clock": "stride" } },
+        "head": { "turn": { "swing": 3, "rate": 1, "phase": 0.5, "clock": "stride" } },
+        "bowl": { "turn": { "swing": 3, "rate": 1, "phase": 0.65, "clock": "stride" }, "y": { "base": -1.5, "swing": 2, "rate": 1, "clock": "stride" } }
+      }
+    },
+    "turn": {
+      "face": "head_idle",
+      "joints": {
+        "body": { "turn": { "base": -7 } },
+        "tail": { "turn": { "base": -24, "swing": 6, "rate": 6 } },
+        "leg_front_far": { "turn": { "base": -34 } },
+        "leg_front_near": { "turn": { "base": -20 } },
+        "leg_back_far": { "turn": { "base": 16 } },
+        "leg_back_near": { "turn": { "base": 9 } },
+        "head": { "turn": { "base": 9 } },
+        "bowl": { "turn": { "base": -7 }, "y": { "base": -3 } }
+      }
+    },
+    "charge": {
+      "face": "head_idle",
+      "joints": {
+        "body": { "turn": { "base": 7 }, "x": { "base": -6 }, "y": { "base": 7 } },
+        "tail": { "turn": { "base": 20, "swing": 5, "rate": 9 } },
+        "leg_front_far": { "turn": { "base": -30 } },
+        "leg_front_near": { "turn": { "base": -38 } },
+        "leg_back_far": { "turn": { "base": 14 } },
+        "leg_back_near": { "turn": { "base": 20 } },
+        "head": { "turn": { "base": 3, "swing": 1, "rate": 10 }, "y": { "base": 6 } },
+        "bowl": { "turn": { "base": 4, "swing": 2.5, "rate": 11 } }
+      }
+    },
+    "hit": {
+      "face": "head_hit",
+      "joints": {
+        "body": { "turn": { "base": -9 }, "x": { "base": -6 } },
+        "tail": { "turn": { "base": -34 } },
+        "leg_front_far": { "turn": { "base": -40 } },
+        "leg_front_near": { "turn": { "base": -26 } },
+        "leg_back_far": { "turn": { "base": -8 } },
+        "leg_back_near": { "turn": { "base": 9 } },
+        "head": { "turn": { "base": -13, "swing": 2, "rate": 7 } },
+        "bowl": { "turn": { "base": -8, "swing": 5, "rate": 8 }, "y": { "base": -7, "swing": 2, "rate": 8, "phase": 0.25 } }
+      }
+    },
+    "skill": {
+      "face": "head_bark",
+      "joints": {
+        "body": { "turn": { "base": -8 }, "x": { "base": 6 } },
+        "tail": { "turn": { "base": 10, "swing": 16, "rate": 5 } },
+        "leg_front_far": { "turn": { "base": -44 } },
+        "leg_front_near": { "turn": { "base": -30 } },
+        "leg_back_far": { "turn": { "base": 22 } },
+        "leg_back_near": { "turn": { "base": 28 } },
+        "head": { "turn": { "base": -6, "swing": 5, "rate": 4 } },
+        "bowl": { "turn": { "swing": 4, "rate": 4, "phase": 0.3 }, "y": { "base": -4, "swing": 3, "rate": 4 } }
+      }
+    },
+    "win": {
+      "face": "head_bark",
+      "joints": {
+        "body": { "turn": { "base": -12, "swing": 4, "rate": 1, "clock": "stride" } },
+        "tail": { "turn": { "swing": 24, "rate": 4 } },
+        "leg_front_far": { "turn": { "base": -38, "swing": 14, "rate": 1, "phase": 0.5, "clock": "stride" } },
+        "leg_front_near": { "turn": { "base": -28, "swing": 14, "rate": 1, "clock": "stride" } },
+        "leg_back_far": { "turn": { "base": 14, "swing": 8, "rate": 1, "clock": "stride" } },
+        "leg_back_near": { "turn": { "base": 18, "swing": 8, "rate": 1, "clock": "stride" } },
+        "head": { "turn": { "base": -4, "swing": 6, "rate": 1, "phase": 0.25, "clock": "stride" } },
+        "bowl": { "turn": { "swing": 4, "rate": 1, "phase": 0.5, "clock": "stride" }, "y": { "base": -5, "swing": 5, "rate": 1, "phase": 0.75, "clock": "stride" } }
+      }
+    },
+    "ko": {
+      "face": "head_ko",
+      "joints": {
+        "body": { "turn": { "base": -163 }, "x": { "base": 40 }, "y": { "base": 88 } },
+        "tail": { "turn": { "base": -78, "swing": 4, "rate": 1.6 } },
+        "leg_front_far": { "turn": { "base": 22, "swing": 3, "rate": 1.6 } },
+        "leg_front_near": { "turn": { "base": -10, "swing": 3, "rate": 1.6, "phase": 0.4 } },
+        "leg_back_far": { "turn": { "base": -16, "swing": 3, "rate": 1.6, "phase": 0.6 } },
+        "leg_back_near": { "turn": { "base": 8, "swing": 3, "rate": 1.6, "phase": 0.2 } },
+        "head": { "turn": { "base": 60 } },
+        "bowl": { "turn": { "base": 0 } }
+      }
+    }
+  }
+}

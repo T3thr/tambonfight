@@ -1,4 +1,6 @@
-import { Assets, Texture } from "pixi.js";
+import { Assets, type Texture } from "pixi.js";
+import { loadPuppet, type PuppetArt } from "./puppets";
+import { imageOf, silhouette } from "./silhouette";
 import { STICKER_STATES, type Picture, type Pictures, type StickerState } from "./sticker-pose";
 
 interface StickerTexture {
@@ -6,11 +8,13 @@ interface StickerTexture {
   /** The sticker's outline filled in white and grown a little: a team-colored edge behind it, a white flash over it. */
   rim: Texture;
 }
-export type StickerSet = Record<StickerState, StickerTexture>;
+/** What the arena draws a fighter with. One that has a puppet is drawn as that, and as stickers everywhere else. */
+export type StickerSet = Record<StickerState, StickerTexture> & { puppet?: PuppetArt | null };
 
 const RIM_SIZE = 256;
 /** In pixels of the 512 canvas. It has to fit into the transparent margin. */
 const RIM_WIDTH = 15;
+const RIM = { width: RIM_SIZE, height: RIM_SIZE, pad: 0, reaches: [(RIM_WIDTH * RIM_SIZE) / 512] };
 
 const ready = new Map<string, Promise<StickerTexture>>();
 
@@ -20,17 +24,20 @@ function loadSticker(fighterId: string, state: StickerState): Promise<StickerTex
   let sticker = ready.get(src);
   if (!sticker) {
     // Shown at about a third of its size. Without mipmaps the ink lines would crawl.
-    sticker = Assets.load<Texture>({ src, data: { autoGenerateMipmaps: true } }).then((art) => ({ art, rim: bakeRim(art) }));
+    sticker = Assets.load<Texture>({ src, data: { autoGenerateMipmaps: true } }).then((art) => ({ art, rim: silhouette(imageOf(art), RIM) }));
     ready.set(src, sticker);
     sticker.catch(() => ready.delete(src));
   }
   return sticker;
 }
 
-/** A fighter's six stickers, for the arena. */
+/** A fighter's six stickers and its puppet, for the arena. */
 export async function loadStickers(fighterId: string): Promise<StickerSet> {
-  const entries = await Promise.all(STICKER_STATES.map(async (state) => [state, await loadSticker(fighterId, state)] as const));
-  return Object.fromEntries(entries) as StickerSet;
+  const [puppet, ...entries] = await Promise.all([
+    loadPuppet(fighterId),
+    ...STICKER_STATES.map(async (state) => [state, await loadSticker(fighterId, state)] as const),
+  ]);
+  return { ...(Object.fromEntries(entries) as Record<StickerState, StickerTexture>), puppet };
 }
 
 /** The same stickers for the Canvas 2D painters: only the ones asked for. */
@@ -47,26 +54,4 @@ export async function loadPictures(wanted: readonly (readonly [fighterId: string
     if (!picture) throw new Error(`The sticker ${fighterId}/${state} was not loaded`);
     return picture;
   };
-}
-
-const imageOf = (texture: Texture) => texture.source.resource as CanvasImageSource;
-
-/** Built from the image's own alpha, so the art pack needs no extra files. */
-function bakeRim(art: Texture): Texture {
-  const canvas = document.createElement("canvas");
-  canvas.width = RIM_SIZE;
-  canvas.height = RIM_SIZE;
-  const context = canvas.getContext("2d")!;
-  const image = imageOf(art);
-  const reach = (RIM_WIDTH * RIM_SIZE) / 512;
-  for (let i = 0; i < 24; i++) {
-    const angle = (i / 24) * 2 * Math.PI;
-    context.drawImage(image, Math.cos(angle) * reach, Math.sin(angle) * reach, RIM_SIZE, RIM_SIZE);
-  }
-  context.globalCompositeOperation = "source-in";
-  context.fillStyle = "#FFFFFF";
-  context.fillRect(0, 0, RIM_SIZE, RIM_SIZE);
-  const rim = Texture.from(canvas);
-  rim.source.autoGenerateMipmaps = true;
-  return rim;
 }
